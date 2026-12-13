@@ -1,0 +1,24 @@
+{
+  "demo": true,
+  "synthetic_fixture": true,
+  "title": "Synthetic demo Sample 200015",
+  "url": "https://vn-collection-015.example.test/demo/sample-200015",
+  "visible_text": "ViPhish synthetic demonstration. Source: VN Collection. Sample ID: 200015. This content was generated locally and is not a live website.",
+  "body": {
+    "tag": "main",
+    "children": [
+      {
+        "tag": "div",
+        "text": "SYNTHETIC DEMO — NOT A LIVE SITE"
+      },
+      {
+        "tag": "h1",
+        "text": "Synthetic demo Sample 200015"
+      },
+      {
+        "tag": "p",
+        "text": "ViPhish synthetic demonstration. Source: VN Collection. Sample ID: 200015. This content was generated locally and is not a live website."
+      }
+    ]
+  }
+}

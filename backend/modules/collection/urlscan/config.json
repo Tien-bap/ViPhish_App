@@ -1,0 +1,12 @@
+{
+  "max_requests": 1000,
+  "request_ceiling": 1000,
+  "page_size": 1000,
+  "batch_size": 256,
+  "min_interval_seconds": 1.0,
+  "timeout_seconds": 45,
+  "max_retries": 3,
+  "backoff_seconds": 2.0,
+  "max_wait_seconds": 60,
+  "quota_reserve": 1
+}

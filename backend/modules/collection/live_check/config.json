@@ -1,0 +1,14 @@
+{
+  "connect_timeout": 5,
+  "read_timeout": 5,
+  "total_timeout": 12,
+  "max_redirects": 5,
+  "per_host_concurrency": 2,
+  "batch_size": 200,
+  "retry": 0,
+  "per_host_interval": 0.5,
+  "heartbeat_seconds": 5,
+  "workers": 5,
+  "concurrency_per_worker": 5,
+  "max_concurrency": 25
+}

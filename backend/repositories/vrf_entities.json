@@ -1,0 +1,190 @@
+[
+  {
+    "id": "vietcombank",
+    "aliases": [
+      "vietcombank",
+      "joint stock commercial bank for foreign trade of viet nam",
+      "joint stock commercial bank for foreign trade of vietnam",
+      "vcb"
+    ],
+    "domains": [
+      "vietcombank.com.vn"
+    ],
+    "sector": "banking",
+    "source": "https://portal.vietcombank.com.vn/VCBDigital/2024/BCPTBV/vi/gioi-thieu-vietcombank/",
+    "restricted_aliases": [
+      "vcb"
+    ]
+  },
+  {
+    "id": "bidv",
+    "aliases": [
+      "bidv",
+      "bank for investment and development of vietnam"
+    ],
+    "domains": [
+      "bidv.com.vn"
+    ],
+    "sector": "banking",
+    "source": "https://bidv.com.vn/en/ve-bidv"
+  },
+  {
+    "id": "techcombank",
+    "aliases": [
+      "techcombank",
+      "vietnam technological and commercial joint stock bank"
+    ],
+    "domains": [
+      "techcombank.com"
+    ],
+    "sector": "banking",
+    "source": "https://techcombank.com/en"
+  },
+  {
+    "id": "momo",
+    "aliases": [
+      "momo",
+      "m_service",
+      "m-service"
+    ],
+    "domains": [
+      "momo.vn"
+    ],
+    "sector": "payment",
+    "ambiguous": true,
+    "source": "https://www.momo.vn/ve-chung-toi"
+  },
+  {
+    "id": "zalopay",
+    "aliases": [
+      "zalopay",
+      "zalo pay"
+    ],
+    "domains": [
+      "zalopay.vn"
+    ],
+    "sector": "payment",
+    "source": "https://zalopay.vn/"
+  },
+  {
+    "id": "viettel",
+    "aliases": [
+      "viettel",
+      "viettel group",
+      "viettel money"
+    ],
+    "domains": [
+      "viettel.com.vn",
+      "vietteltelecom.vn"
+    ],
+    "sector": "telecom",
+    "source": "https://viettel.com.vn/media/viettel/documents/Viettel_Profile-2023-2.pdf"
+  },
+  {
+    "id": "vnpt",
+    "aliases": [
+      "vnpt",
+      "vietnam posts and telecommunications group"
+    ],
+    "domains": [
+      "vnpt.vn",
+      "vnpt.com.vn"
+    ],
+    "sector": "telecom",
+    "source": "https://vnpost.vn/en/tin-khac/introduction"
+  },
+  {
+    "id": "tiki",
+    "aliases": [
+      "tiki",
+      "ti ki"
+    ],
+    "domains": [
+      "tiki.vn"
+    ],
+    "sector": "commerce",
+    "ambiguous": true,
+    "source": "https://tiki.vn/thong-tin/privacy-policy"
+  },
+  {
+    "id": "fpt",
+    "aliases": [
+      "fpt corporation",
+      "fpt software",
+      "fpt telecom",
+      "fpt education",
+      "fpt"
+    ],
+    "domains": [
+      "fpt.com",
+      "fptsoftware.com"
+    ],
+    "sector": "technology",
+    "source": "https://fpt.com/en",
+    "restricted_aliases": [
+      "fpt"
+    ]
+  },
+  {
+    "id": "vinamilk",
+    "aliases": [
+      "vinamilk",
+      "vietnam dairy products joint stock company"
+    ],
+    "domains": [
+      "vinamilk.com.vn"
+    ],
+    "sector": "commerce",
+    "source": "https://www.vinamilk.com.vn/static/uploads/documents/tldn/2025%20-%20VNM%20-%20Corporate%20Presentation%20-%20EN.pdf"
+  },
+  {
+    "id": "vietnam-airlines",
+    "aliases": [
+      "vietnam airlines"
+    ],
+    "domains": [
+      "vietnamairlines.com"
+    ],
+    "sector": "travel",
+    "source": "https://www.vietnamairlines.com/~/media/FilesDownload/AboutUs/Investor-Relations/Bao-Cao-Thuong-Nien/BCTN%202024/CHU%CC%9BO%CC%9BNG%201%20-%2010%20BCTN%20VNA%20TA.pdf"
+  },
+  {
+    "id": "vietnam-post",
+    "aliases": [
+      "vietnam post",
+      "vnpost"
+    ],
+    "domains": [
+      "vnpost.vn",
+      "vietnampost.vn"
+    ],
+    "sector": "logistics",
+    "source": "https://vnpost.vn/en/tin-khac/introduction"
+  },
+  {
+    "id": "rmit-vietnam",
+    "aliases": [
+      "rmit vietnam",
+      "rmit university vietnam"
+    ],
+    "domains": [
+      "rmit.edu.vn"
+    ],
+    "sector": "education",
+    "source": "https://www.rmit.edu.vn/about-us"
+  },
+  {
+    "id": "government",
+    "aliases": [
+      "vietnam government portal",
+      "viet nam government portal",
+      "cổng thông tin điện tử chính phủ"
+    ],
+    "domains": [
+      "chinhphu.vn",
+      "baochinhphu.vn"
+    ],
+    "sector": "government",
+    "source": "https://baochinhphu.vn/cong-thong-tin-dien-tu-chinh-phu-bao-dien-tu-chinh-phu-khai-truong-he-thong-giao-dien-moi-van-hanh-toa-soan-hoi-tu-102220117193809099.htm"
+  }
+]

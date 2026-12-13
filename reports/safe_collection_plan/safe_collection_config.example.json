@@ -1,0 +1,63 @@
+{
+  "schema_version": "1.0",
+  "capture_enabled": false,
+  "requires_explicit_approval": true,
+  "dry_run_default": true,
+  "database_writes": false,
+  "stage_mutations": false,
+  "artifact_root": "data/web_collection/safe_staging",
+  "browser": {
+    "engine": "chromium",
+    "viewport": {
+      "width": 1280,
+      "height": 720
+    },
+    "device_scale_factor": 1,
+    "locale": "en-US",
+    "timezone_id": "Asia/Ho_Chi_Minh",
+    "javascript_enabled": true,
+    "ignore_https_errors": false,
+    "accept_downloads": false,
+    "service_workers": "block",
+    "custom_user_agent": false,
+    "screenshot": {
+      "enabled": true,
+      "full_page": false,
+      "format": "png"
+    },
+    "wait_strategy": "domcontentloaded_then_bounded_fixed_wait",
+    "render_wait_seconds": 2,
+    "navigation_timeout_seconds": 25,
+    "capture_timeout_seconds": 15
+  },
+  "network_policy": {
+    "schemes": [
+      "http",
+      "https"
+    ],
+    "reject_private_loopback_link_local_and_metadata_addresses": true,
+    "validate_dns_and_every_redirect_hop": true,
+    "max_redirect_hops": 5,
+    "same_registered_domain_rate_seconds": 3,
+    "stop_on_captcha_or_anti_bot": true,
+    "allow_login_or_form_submission": false,
+    "allow_downloads": false,
+    "proxy_rotation": false
+  },
+  "privacy_policy": {
+    "store_cookies": false,
+    "store_auth_headers": false,
+    "store_query_parameter_values_in_reports": false,
+    "remove_input_values": true,
+    "redact_sensitive_url_query_values_before_persist": true,
+    "capture_personal_data": false
+  },
+  "quality_gates": {
+    "source_owner_review_required": true,
+    "safe_label_review_required": true,
+    "stage_d_include_automatic": false,
+    "exact_and_near_duplicate_review_required": true,
+    "actual_template_quota_check_after_capture": true,
+    "group_split_by_registered_domain_brand_template_and_capture": true
+  }
+}

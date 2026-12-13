@@ -1,0 +1,24 @@
+{
+  "demo": true,
+  "synthetic_fixture": true,
+  "title": "Synthetic demo Sample 500016",
+  "url": "https://f0-016.example.test/demo/sample-500016",
+  "visible_text": "ViPhish synthetic demonstration. Source: F0. Sample ID: 500016. This content was generated locally and is not a live website.",
+  "body": {
+    "tag": "main",
+    "children": [
+      {
+        "tag": "div",
+        "text": "SYNTHETIC DEMO — NOT A LIVE SITE"
+      },
+      {
+        "tag": "h1",
+        "text": "Synthetic demo Sample 500016"
+      },
+      {
+        "tag": "p",
+        "text": "ViPhish synthetic demonstration. Source: F0. Sample ID: 500016. This content was generated locally and is not a live website."
+      }
+    ]
+  }
+}

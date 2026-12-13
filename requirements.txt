@@ -1,0 +1,3 @@
+-r backend/viphish_app/requirements.txt
+-r backend/modules/collection/playwright/requirements.txt
+-r backend/modules/collection/live_check/requirements.txt

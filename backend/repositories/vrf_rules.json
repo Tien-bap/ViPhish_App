@@ -1,0 +1,640 @@
+[
+  {
+    "id": "VRF-001",
+    "name": "Giao diện tiếng Việt có nội dung",
+    "label": "VN_RELEVANT",
+    "purpose": "Giao diện tiếng Việt có nội dung",
+    "terms": [
+      {
+        "feature": "vi_ui_phrases",
+        "op": ">=",
+        "value": 3
+      },
+      {
+        "feature": "visible_chars",
+        "op": ">=",
+        "value": 80
+      },
+      {
+        "feature": "vi_primary_phrases",
+        "op": ">=",
+        "value": 2
+      }
+    ],
+    "condition": "Ít nhất 3 cụm chức năng tiếng Việt khác nhau và ≥80 ký tự nội dung; ít nhất 2 cụm nằm trong title/description hoặc 3.000 ký tự đầu. Ngưỡng hỗ trợ form/giao diện ngắn có đủ cụm chức năng; một mục ngôn ngữ hoặc một từ đơn lẻ không đủ.",
+    "evaluation": {},
+    "evaluation_note": "Tham chiếu tĩnh 4/14 là của điều kiện cũ (ngưỡng 120 ký tự); chưa chạy lại tập 14 trang sau khi hạ ngưỡng xuống 80. Replay snapshot hiện tại khớp 1 nhãn MANUAL VN_RELEVANT; không phải Precision/Recall độc lập.",
+    "status_note": "Đã hạ ngưỡng để giữ giao diện tiếng Việt ngắn có nhiều cụm chức năng; tiếp tục theo dõi false positive.",
+    "enabled_by_default": true
+  },
+  {
+    "id": "VRF-002",
+    "name": "Định danh Việt Nam bằng nội dung và ngữ cảnh tổ chức",
+    "label": "VN_RELEVANT",
+    "purpose": "Định danh Việt Nam có ngữ cảnh tổ chức",
+    "terms": [
+      {
+        "feature": "vn_country_primary",
+        "op": "==",
+        "value": true
+      },
+      {
+        "feature": "organization_context",
+        "op": ">=",
+        "value": 1
+      },
+      {
+        "feature": "visible_chars",
+        "op": ">=",
+        "value": 100
+      }
+    ],
+    "condition": "Nội dung chính nêu Việt Nam, có ngữ cảnh tổ chức/dịch vụ và ≥100 ký tự; hostname không tham gia quyết định.",
+    "evaluation": {},
+    "evaluation_note": "Tham chiếu công khai tĩnh, tập xây dựng: 5 mẫu khớp / 14 mẫu khả dụng; 5 phù hợp đáp án tham chiếu. Không phải Precision/Recall trên nhãn người dùng hoặc holdout độc lập.",
+    "status_note": "Rule thực nghiệm; cần người dùng xác nhận.",
+    "enabled_by_default": true,
+    "reference_checks": {
+      "kind": "development_static_public_sources",
+      "tested": 14,
+      "matched": 5,
+      "agreed": 5,
+      "mismatched": 0,
+      "source_ids": [
+        "vcb",
+        "bidv",
+        "momo-vn",
+        "zalopay",
+        "vnpost"
+      ]
+    }
+  },
+  {
+    "id": "VRF-003",
+    "name": "Giao diện địa phương hóa và liên hệ Việt Nam",
+    "label": "VN_RELEVANT",
+    "purpose": "Giao diện địa phương hóa và liên hệ Việt Nam",
+    "terms": [
+      {
+        "feature": "vi_locale",
+        "op": "==",
+        "value": true
+      },
+      {
+        "feature": "vn_places",
+        "op": ">=",
+        "value": 1
+      },
+      {
+        "feature": "vn_phone",
+        "op": "==",
+        "value": true
+      }
+    ],
+    "condition": "HTML lang/og:locale vi, có địa danh Việt Nam trong nội dung chính và số liên hệ +84 có 8–10 chữ số tiếp theo (tín hiệu cú pháp).",
+    "evaluation": {},
+    "evaluation_note": "Tham chiếu công khai tĩnh, tập xây dựng: 0 mẫu khớp / 14 mẫu khả dụng; 0 phù hợp đáp án tham chiếu. Không phải Precision/Recall trên nhãn người dùng hoặc holdout độc lập.",
+    "status_note": "Chưa có capture khớp tổ hợp trong khảo sát; mặc định tắt, chưa đánh giá.",
+    "enabled_by_default": false,
+    "reference_checks": {
+      "kind": "development_static_public_sources",
+      "tested": 14,
+      "matched": 0,
+      "agreed": 0,
+      "mismatched": 0,
+      "source_ids": []
+    }
+  },
+  {
+    "id": "VRF-004",
+    "name": "Dịch vụ tiếng Anh có giá thanh toán VND",
+    "label": "VN_RELEVANT",
+    "purpose": "Dịch vụ tiếng Anh có giá thanh toán VND",
+    "terms": [
+      {
+        "feature": "vnd_prices",
+        "op": ">=",
+        "value": 2
+      },
+      {
+        "feature": "billing_context",
+        "op": ">=",
+        "value": 2
+      },
+      {
+        "feature": "visible_chars",
+        "op": ">=",
+        "value": 150
+      }
+    ],
+    "condition": "Ít nhất 2 mức giá bằng ₫/VNĐ/VND và ≥2 dấu hiệu billing/subscription; hỗ trợ trang tiếng Anh nhắm giá Việt Nam.",
+    "evaluation": {},
+    "evaluation_note": "Tham chiếu công khai tĩnh, tập xây dựng: 0 mẫu khớp / 14 mẫu khả dụng; 0 phù hợp đáp án tham chiếu. Không phải Precision/Recall trên nhãn người dùng hoặc holdout độc lập.",
+    "status_note": "Rule thực nghiệm; cần người dùng xác nhận.",
+    "enabled_by_default": true,
+    "reference_checks": {
+      "kind": "development_static_public_sources",
+      "tested": 14,
+      "matched": 0,
+      "agreed": 0,
+      "mismatched": 0,
+      "source_ids": []
+    }
+  },
+  {
+    "id": "VRF-005",
+    "name": "Dịch vụ có thị trường Việt Nam rõ ràng",
+    "label": "VN_RELEVANT",
+    "purpose": "Dịch vụ có thị trường Việt Nam rõ ràng",
+    "terms": [
+      {
+        "feature": "vn_service_context",
+        "op": "==",
+        "value": true
+      },
+      {
+        "feature": "organization_context",
+        "op": ">=",
+        "value": 1
+      },
+      {
+        "feature": "vn_country_primary",
+        "op": "==",
+        "value": true
+      }
+    ],
+    "condition": "Nội dung chính nói rõ dịch vụ/thị trường/người dùng Việt Nam, kèm tổ chức; không dùng danh sách quốc gia ở footer.",
+    "evaluation": {},
+    "evaluation_note": "Tham chiếu công khai tĩnh, tập xây dựng: 2 mẫu khớp / 14 mẫu khả dụng; 2 phù hợp đáp án tham chiếu. Không phải Precision/Recall trên nhãn người dùng hoặc holdout độc lập.",
+    "status_note": "Chưa có capture khớp tổ hợp trong khảo sát; mặc định tắt, chưa đánh giá.",
+    "enabled_by_default": true,
+    "reference_checks": {
+      "kind": "development_static_public_sources",
+      "tested": 14,
+      "matched": 2,
+      "agreed": 2,
+      "mismatched": 0,
+      "source_ids": [
+        "vcb",
+        "vnpost"
+      ]
+    }
+  },
+  {
+    "id": "VRF-006",
+    "name": "Thị trường nước ngoài có định danh địa phương",
+    "label": "NOT_VN_RELEVANT",
+    "purpose": "Thị trường nước ngoài có định danh địa phương",
+    "terms": [
+      {
+        "feature": "foreign_local_markets",
+        "op": ">=",
+        "value": 1
+      },
+      {
+        "feature": "any_vn_context",
+        "op": "==",
+        "value": false
+      },
+      {
+        "feature": "visible_chars",
+        "op": ">=",
+        "value": 200
+      },
+      {
+        "feature": "global_service_context",
+        "op": "==",
+        "value": false
+      }
+    ],
+    "condition": "Có locale từ HTML, tiền tệ và liên hệ/địa chỉ địa phương cùng chỉ về DE/PL/UK/US/RU/CZ; không có tín hiệu VN. Domain không được đọc. Không suy từ việc thiếu tiếng Việt; dịch vụ toàn cầu/quốc tế giữ UNKNOWN.",
+    "evaluation": {},
+    "evaluation_note": "Tham chiếu công khai tĩnh, tập xây dựng: 2 mẫu khớp / 14 mẫu khả dụng; 2 phù hợp đáp án tham chiếu. Không phải Precision/Recall trên nhãn người dùng hoặc holdout độc lập.",
+    "status_note": "Rule thực nghiệm; cần người dùng xác nhận.",
+    "enabled_by_default": true,
+    "reference_checks": {
+      "kind": "development_static_public_sources",
+      "tested": 14,
+      "matched": 2,
+      "agreed": 2,
+      "mismatched": 0,
+      "source_ids": [
+        "bvg-local",
+        "dpp-local"
+      ]
+    }
+  },
+  {
+    "id": "VRF-007",
+    "name": "Định danh dịch vụ thương hiệu Việt, kể cả tiếng Anh",
+    "label": "VN_RELEVANT",
+    "purpose": "Định danh dịch vụ thương hiệu Việt, kể cả tiếng Anh",
+    "terms": [
+      {
+        "feature": "vn_brand_identity",
+        "op": ">=",
+        "value": 1
+      },
+      {
+        "feature": "visible_chars",
+        "op": ">=",
+        "value": 100
+      }
+    ],
+    "condition": "Thương hiệu đã đối chiếu nguồn chính thức xuất hiện trong title/description/H1, có từ ngành và thao tác dịch vụ trong nội dung chính; loại ngữ cảnh bài báo/so sánh. MoMo/Tiki và tên viết tắt VCB/FPT cần thêm dấu hiệu VN độc lập hoặc domain đã xác minh. Có thể áp dụng trên domain giả mạo; không khẳng định website chính chủ. Có ít nhất 100 ký tự nội dung.",
+    "evaluation": {},
+    "evaluation_note": "Tham chiếu công khai tĩnh, tập xây dựng: 1 mẫu khớp / 14 mẫu khả dụng; 1 phù hợp đáp án tham chiếu. Không phải Precision/Recall trên nhãn người dùng hoặc holdout độc lập.",
+    "status_note": "Ruleset khởi tạo, cần người dùng xác nhận.",
+    "enabled_by_default": true,
+    "reference_checks": {
+      "kind": "development_static_public_sources",
+      "tested": 14,
+      "matched": 1,
+      "agreed": 1,
+      "mismatched": 0,
+      "source_ids": [
+        "fpt"
+      ]
+    }
+  },
+  {
+    "id": "VRF-008",
+    "name": "Dịch vụ có định danh tổ chức Việt trong nội dung",
+    "label": "VN_RELEVANT",
+    "purpose": "Dịch vụ trên domain tổ chức Việt đã xác minh",
+    "terms": [
+      {
+        "feature": "vn_service_context",
+        "op": "==",
+        "value": true
+      },
+      {
+        "feature": "organization_context",
+        "op": ">=",
+        "value": 1
+      },
+      {
+        "feature": "service_sectors",
+        "op": ">=",
+        "value": 1
+      },
+      {
+        "feature": "visible_chars",
+        "op": ">=",
+        "value": 100
+      }
+    ],
+    "condition": "Trang nêu thị trường/người dùng Việt Nam, tổ chức và ngành dịch vụ trong nội dung chính; ≥100 ký tự. Không dùng URL hoặc domain email của trang.",
+    "evaluation": {},
+    "evaluation_note": "Tham chiếu công khai tĩnh, tập xây dựng: 10 mẫu khớp / 14 mẫu khả dụng; 10 phù hợp đáp án tham chiếu. Không phải Precision/Recall trên nhãn người dùng hoặc holdout độc lập.",
+    "status_note": "Ruleset khởi tạo, cần người dùng xác nhận.",
+    "enabled_by_default": true,
+    "reference_checks": {
+      "kind": "development_static_public_sources",
+      "tested": 14,
+      "matched": 10,
+      "agreed": 10,
+      "mismatched": 0,
+      "source_ids": [
+        "vcb",
+        "techcombank",
+        "bidv",
+        "momo-vn",
+        "zalopay",
+        "tiki",
+        "fpt",
+        "rmit",
+        "vnpost",
+        "government"
+      ]
+    }
+  },
+  {
+    "id": "VRF-009",
+    "name": "Trang tiếng Anh dành riêng thị trường Việt Nam",
+    "label": "VN_RELEVANT",
+    "purpose": "Trang tiếng Anh dành riêng thị trường Việt Nam",
+    "terms": [
+      {
+        "feature": "vn_market_route",
+        "op": "==",
+        "value": true
+      },
+      {
+        "feature": "visible_chars",
+        "op": ">=",
+        "value": 100
+      }
+    ],
+    "condition": "Nội dung chính nêu rõ dịch vụ/người dùng/thị trường Việt Nam cùng ngữ cảnh ngành và thao tác dịch vụ; không phải bài báo/so sánh. Không dùng hostname/path. Có ít nhất 100 ký tự.",
+    "evaluation": {},
+    "evaluation_note": "Tham chiếu công khai tĩnh, tập xây dựng: 1 mẫu khớp / 14 mẫu khả dụng; 1 phù hợp đáp án tham chiếu. Không phải Precision/Recall trên nhãn người dùng hoặc holdout độc lập.",
+    "status_note": "Ruleset khởi tạo, cần người dùng xác nhận.",
+    "enabled_by_default": true,
+    "reference_checks": {
+      "kind": "development_static_public_sources",
+      "tested": 14,
+      "matched": 1,
+      "agreed": 1,
+      "mismatched": 0,
+      "source_ids": [
+        "grab-vn"
+      ]
+    }
+  },
+  {
+    "id": "VRF-010",
+    "name": "Tiêu đề dịch vụ hướng đến Việt Nam",
+    "label": "VN_RELEVANT",
+    "purpose": "Tiêu đề dịch vụ hướng đến Việt Nam",
+    "terms": [
+      {
+        "feature": "vn_service_heading",
+        "op": "==",
+        "value": true
+      },
+      {
+        "feature": "visible_chars",
+        "op": ">=",
+        "value": 100
+      }
+    ],
+    "condition": "Vietnam/Viet Nam/Vietnamese ở title/description/H1 hiển thị, kèm ngữ cảnh ngành và thao tác dịch vụ trong 3.000 ký tự đầu; loại ngữ cảnh bài báo/so sánh. Không dùng danh sách quốc gia ở footer. Có ít nhất 100 ký tự nội dung.",
+    "evaluation": {},
+    "evaluation_note": "Tham chiếu công khai tĩnh, tập xây dựng: 1 mẫu khớp / 14 mẫu khả dụng; 1 phù hợp đáp án tham chiếu. Không phải Precision/Recall trên nhãn người dùng hoặc holdout độc lập.",
+    "status_note": "Ruleset khởi tạo, cần người dùng xác nhận.",
+    "enabled_by_default": true,
+    "reference_checks": {
+      "kind": "development_static_public_sources",
+      "tested": 14,
+      "matched": 1,
+      "agreed": 1,
+      "mismatched": 0,
+      "source_ids": [
+        "fpt"
+      ]
+    }
+  },
+  {
+    "id": "VRF-011",
+    "name": "Liên hệ địa phương Việt Nam trên trang dịch vụ",
+    "label": "VN_RELEVANT",
+    "purpose": "Nhận diện trang tiếng Anh bằng thông tin liên hệ thay vì ngôn ngữ.",
+    "terms": [
+      {
+        "feature": "vn_phone",
+        "op": "==",
+        "value": true
+      },
+      {
+        "feature": "vn_places",
+        "op": ">=",
+        "value": 1
+      },
+      {
+        "feature": "contact_context",
+        "op": "==",
+        "value": true
+      },
+      {
+        "feature": "service_sectors",
+        "op": ">=",
+        "value": 1
+      },
+      {
+        "feature": "editorial_context",
+        "op": "==",
+        "value": false
+      },
+      {
+        "feature": "visible_chars",
+        "op": ">=",
+        "value": 100
+      }
+    ],
+    "condition": "Có +84 với 8–10 chữ số tiếp theo, địa danh VN, mục contact/address và ngữ cảnh ngành trong nội dung chính; không phải ngữ cảnh bài báo/so sánh; ≥100 ký tự. Số điện thoại là tín hiệu cú pháp, không xác minh chủ thuê bao.",
+    "evaluation": {},
+    "evaluation_note": "Tham chiếu công khai tĩnh, tập xây dựng: 0 mẫu khớp / 14 mẫu khả dụng; 0 phù hợp đáp án tham chiếu. Không phải Precision/Recall trên nhãn người dùng hoặc holdout độc lập.",
+    "enabled_by_default": true,
+    "reference_checks": {
+      "kind": "development_static_public_sources",
+      "tested": 14,
+      "matched": 0,
+      "agreed": 0,
+      "mismatched": 0,
+      "source_ids": []
+    }
+  },
+  {
+    "id": "VRF-012",
+    "name": "Giao diện tiếng Việt không dấu có neo địa phương",
+    "label": "VN_RELEVANT",
+    "purpose": "Hỗ trợ giao diện không dấu khi có tín hiệu bổ sung.",
+    "terms": [
+      {
+        "feature": "unaccented_vi_phrases",
+        "op": ">=",
+        "value": 5
+      },
+      {
+        "feature": "unaccented_auth_phrases",
+        "op": ">=",
+        "value": 2
+      },
+      {
+        "feature": "visible_chars",
+        "op": ">=",
+        "value": 120
+      }
+    ],
+    "condition": "Ít nhất 5 cụm giao diện không dấu trong title/description/3.000 ký tự đầu, trong đó có ít nhất 2 cụm đăng nhập/tài khoản/mật khẩu và ≥120 ký tự; không bắt buộc lang=vi vì locale có thể khai báo sai. Nhiều cụm chức năng khác nhau là neo ngữ cảnh để loại chuỗi ngẫu nhiên.",
+    "evaluation": {},
+    "evaluation_note": "Điều kiện đã sửa từ yêu cầu locale/ngành sang 5 cụm giao diện + 2 cụm xác thực không dấu; số tham chiếu 0/14 thuộc điều kiện cũ và không áp dụng. Bộ ca tổng hợp PASS; chưa có holdout thật độc lập.",
+    "enabled_by_default": false,
+    "status_note": "Bật mặc định với ngưỡng chặt; cần rà soát mẫu không dấu thực tế."
+  },
+  {
+    "id": "VRF-013",
+    "name": "Nhận diện thương hiệu quốc tế từ nội dung trang",
+    "label": "UNKNOWN",
+    "purpose": "Nhận diện thương hiệu; hostname chính thức không xác định đối tượng mục tiêu Việt Nam.",
+    "terms": [
+      {
+        "feature": "platform_mention_count",
+        "op": ">=",
+        "value": 1
+      },
+      {
+        "feature": "visible_chars",
+        "op": ">=",
+        "value": 35
+      }
+    ],
+    "condition": "Tên dịch vụ xuất hiện trong title, description, H1 hoặc nội dung hiển thị; tối thiểu 35 ký tự. Đây chỉ là nhận diện thương hiệu, không phải bằng chứng nhắm đến Việt Nam.",
+    "evaluation": {},
+    "evaluation_note": "Historical captures with this identity pattern had manual VN labels, but those labels do not validate Vietnam targeting. No independent evaluation exists for the revised neutral identity rule.",
+    "status_note": "Bật mặc định để giữ tín hiệu thương hiệu; kết quả là UNKNOWN nếu không có bằng chứng mục tiêu Việt Nam hoặc thị trường khác.",
+    "enabled_by_default": true
+  },
+  {
+    "id": "VRF-014",
+    "name": "Nhận diện giao diện dịch vụ quốc tế từ nội dung trang",
+    "label": "UNKNOWN",
+    "purpose": "Nhận diện UI dịch vụ; không sử dụng hostname để suy ra thị trường.",
+    "terms": [
+      {
+        "feature": "platform_alternate_count",
+        "op": ">=",
+        "value": 1
+      },
+      {
+        "feature": "visible_chars",
+        "op": ">=",
+        "value": 80
+      }
+    ],
+    "condition": "Tên dịch vụ trong title/H1, tối thiểu 80 ký tự hiển thị và một trong hai: form email/username kèm ngữ cảnh đăng nhập; hoặc chữ ký UI riêng của ứng dụng. Nút SSO đơn lẻ, analytics, fonts, share, link ngoài hoặc nhắc thương hiệu trong bài không đủ. Nhận diện UI vẫn không chứng minh website nhắm đến Việt Nam.",
+    "evaluation": {},
+    "evaluation_note": "Historical captures with this identity pattern had manual VN labels, but those labels do not validate Vietnam targeting. No independent evaluation exists for the revised neutral identity rule.",
+    "status_note": "Bật mặc định để giữ tín hiệu thương hiệu; chỉ bằng chứng địa lý hoặc mục tiêu Việt Nam độc lập mới cho phép VN_RELEVANT.",
+    "enabled_by_default": true
+  },
+  {
+    "id": "VRF-015",
+    "name": "Nội dung chính tiếng Việt có dấu",
+    "label": "VN_RELEVANT",
+    "purpose": "Phát hiện nội dung tiếng Việt thực chất ngoài danh sách cụm giao diện cố định.",
+    "terms": [
+      {
+        "feature": "vi_content_markers",
+        "op": ">=",
+        "value": 6
+      },
+      {
+        "feature": "vi_accented_markers",
+        "op": ">=",
+        "value": 4
+      },
+      {
+        "feature": "visible_chars",
+        "op": ">=",
+        "value": 180
+      }
+    ],
+    "condition": "Visible text có ít nhất 6 từ chức năng/ngữ pháp tiếng Việt độc lập, tối thiểu 4 từ có dấu và ≥180 ký tự. Không tính riêng title, metadata, lang=vi hay một tên thương hiệu; nội dung hiển thị dài mới được xét.",
+    "evaluation": {},
+    "evaluation_note": "Snapshot: khớp 1 capture MANUAL VN_RELEVANT (edgeone.dev). Kiểm thử bộ từ trên ca tổng hợp; chưa có holdout ngôn ngữ độc lập.",
+    "status_note": "Bật mặc định; heuristic từ vựng có thể bỏ sót tiếng Việt chuyên ngành và cần theo dõi false positives.",
+    "enabled_by_default": true
+  },
+  {
+    "id": "VRF-016",
+    "name": "Ngôn ngữ chính không phải tiếng Việt hoặc tiếng Anh",
+    "label": "UNKNOWN",
+    "purpose": "Ghi nhận ngôn ngữ không phải tiếng Việt/Anh; ngôn ngữ một mình không xác định quốc gia mục tiêu.",
+    "terms": [
+      {
+        "feature": "foreign_primary_language",
+        "op": "==",
+        "value": true
+      },
+      {
+        "feature": "language_confidence",
+        "op": ">=",
+        "value": 0.18
+      },
+      {
+        "feature": "language_dominance",
+        "op": ">=",
+        "value": 0.58
+      },
+      {
+        "feature": "visible_chars",
+        "op": ">=",
+        "value": 240
+      },
+      {
+        "feature": "any_vn_context",
+        "op": "==",
+        "value": false
+      }
+    ],
+    "condition": "Visible Text ít nhất 240 ký tự; ngôn ngữ chính ngoài tiếng Việt/Anh được nhận diện từ nội dung (không dựa vào html lang/domain), ngưỡng tin cậy ≥0,18 và cách biệt ≥0,58. Ngôn ngữ này chỉ là tín hiệu hỗ trợ; nếu không có định danh địa lý/thị trường cụ thể thì kết quả vẫn UNKNOWN.",
+    "evaluation": {},
+    "evaluation_note": "Historical counts were produced under the prior language-only NON_VN semantics and do not validate the revised UNKNOWN outcome. No independent evaluation exists for this neutral language signal.",
+    "status_note": "Bật mặc định để giải thích tín hiệu ngôn ngữ; không dùng riêng ngôn ngữ để gán NON_VN.",
+    "enabled_by_default": true
+  },
+  {
+    "id": "VRF-017",
+    "name": "Form đăng nhập yêu cầu tài khoản tổ chức Việt Nam",
+    "label": "VN_RELEVANT",
+    "purpose": "Nhận diện trang có form xác thực gắn với tên miền email .edu.vn hoặc .gov.vn.",
+    "terms": [
+      {"feature": "vn_organization_targeting", "op": "==", "value": true},
+      {"feature": "visible_chars", "op": ">=", "value": 20}
+    ],
+    "condition": "Trang có form email/username với giao diện đăng nhập và nội dung HTML/visible text ghi rõ tên miền .edu.vn hoặc .gov.vn được yêu cầu; không dựa vào ngôn ngữ, thương hiệu quốc tế hoặc hostname trang phishing.",
+    "evaluation": {},
+    "enabled_by_default": true
+  },
+  {
+    "id": "VRF-018",
+    "name": "Quy trình thuế của Internal Revenue Service Hoa Kỳ",
+    "label": "NOT_VN_RELEVANT",
+    "purpose": "Nhận diện rõ quy trình thuế của một cơ quan quốc gia khác khi trang yêu cầu tải, truy xuất hoặc xác minh hồ sơ thuế.",
+    "terms": [
+      {"feature": "us_tax_identity", "op": "==", "value": true},
+      {"feature": "any_vn_context", "op": "==", "value": false},
+      {"feature": "visible_chars", "op": ">=", "value": 100}
+    ],
+    "condition": "Nội dung hiển thị nêu Internal Revenue Service/IRS, có quy trình thuế Hoa Kỳ cụ thể (ví dụ tax transcript, Form 1040, W-2) và thao tác tải, truy xuất, nộp hoặc xác minh; không có tín hiệu Việt Nam.",
+    "evaluation": {},
+    "enabled_by_default": true
+  },
+  {
+    "id": "VRF-019",
+    "name": "Thị trường nước ngoài được xác nhận bằng nội dung trang hoặc screenshot",
+    "label": "NOT_VN_RELEVANT",
+    "purpose": "Nhận diện thị trường khác bằng định danh quốc gia cùng bằng chứng địa phương cụ thể; không dùng URL.",
+    "terms": [
+      {"feature": "foreign_market_targeting", "op": ">=", "value": 1},
+      {"feature": "any_vn_context", "op": "==", "value": false},
+      {"feature": "visible_chars", "op": ">=", "value": 20},
+      {"feature": "global_service_context", "op": "==", "value": false},
+      {"feature": "editorial_context", "op": "==", "value": false}
+    ],
+    "condition": "Nội dung trang nêu một quốc gia khác kèm định danh địa phương cụ thể hoặc screenshot được người rà soát xác nhận có cờ/quốc hiệu/cơ quan địa phương; không có tín hiệu VN, dịch vụ toàn cầu hay ngữ cảnh bài viết.",
+    "evaluation": {},
+    "enabled_by_default": true
+  },
+  {
+    "id": "VRF-020",
+    "name": "Bằng chứng Việt Nam chỉ xuất hiện trong screenshot",
+    "label": "VN_RELEVANT",
+    "purpose": "Cho phép bằng chứng trực quan được người rà soát xác nhận tham gia quyết định khi DOM không chứa tín hiệu.",
+    "terms": [
+      {"feature": "visual_vn_evidence", "op": "==", "value": true},
+      {"feature": "visible_chars", "op": ">=", "value": 20},
+      {"feature": "any_vn_context", "op": "==", "value": true}
+    ],
+    "condition": "Screenshot đã được rà thủ công ở kích thước gốc và có tín hiệu Việt Nam trực tiếp (như tên tổ chức/dịch vụ Việt Nam, địa danh, VND hoặc số +84); không suy từ màu sắc/bố cục/logo quốc tế.",
+    "evaluation": {},
+    "enabled_by_default": true
+  },
+  {
+    "id": "VRF-021",
+    "name": "Screenshot xác nhận đích thị trường nước ngoài",
+    "label": "NOT_VN_RELEVANT",
+    "purpose": "Dùng bằng chứng hình ảnh trực tiếp đã được người rà soát xác nhận, độc lập với URL.",
+    "terms": [
+      {"feature": "visual_foreign_evidence", "op": "==", "value": true},
+      {"feature": "any_vn_context", "op": "==", "value": false},
+      {"feature": "visible_chars", "op": ">=", "value": 20},
+      {"feature": "global_service_context", "op": "==", "value": false}
+    ],
+    "condition": "Ảnh chụp đã được rà thủ công ở kích thước gốc và cho thấy quốc hiệu/cờ hoặc quy trình cơ quan địa phương cụ thể; không có tín hiệu VN hay ngữ cảnh dịch vụ toàn cầu.",
+    "evaluation": {},
+    "enabled_by_default": true
+  }
+]

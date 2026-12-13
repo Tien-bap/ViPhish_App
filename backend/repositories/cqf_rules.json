@@ -1,0 +1,2635 @@
+[
+  {
+    "id": "CQF-O001",
+    "name": "Ảnh ít chi tiết, thiếu ô nhập",
+    "purpose": "Nhận diện capture ít giá trị từ tổ hợp thị giác, nội dung và tương tác.",
+    "label": "NO_QUALITY",
+    "terms": [
+      {
+        "feature": "screenshot_std",
+        "op": "<=",
+        "value": 10.859351838890388
+      },
+      {
+        "feature": "text_inputs",
+        "op": "<=",
+        "value": 0.5
+      },
+      {
+        "feature": "screenshot_std",
+        "op": "<=",
+        "value": 5.982902883632495
+      },
+      {
+        "feature": "screenshot_entropy",
+        "op": "<=",
+        "value": 0.6768292974994101
+      }
+    ],
+    "condition": "HTML/DOM/Text đầy đủ, nhất quán và screenshot giải mã được; Độ lệch chuẩn sáng ảnh 32×32 <= 10.8594; Số ô nhập dữ liệu <= 0.5; Độ lệch chuẩn sáng ảnh 32×32 <= 5.9829; Entropy sáng ảnh 32×32 <= 0.676829; loại trừ DOM có nội dung và tương tác phong phú để trả UNKNOWN khi ảnh mâu thuẫn",
+    "evaluation": {
+      "development": {
+        "total": 643,
+        "correct": 637,
+        "incorrect": 6,
+        "precision": 0.9906687402799378,
+        "recall": 0.6095693779904306,
+        "false_rejection": 6,
+        "tested": 2448
+      },
+      "audit": {
+        "total": 0,
+        "correct": null,
+        "incorrect": null,
+        "precision": null,
+        "recall": null,
+        "false_rejection": null,
+        "tested": 0
+      }
+    },
+    "evaluation_basis": "retrospective_group_audit_postchange",
+    "evaluation_note": "Rule đã thêm ngoại lệ rich_interactive_content. Đối chiếu hồi cứu 2.448 nhãn MANUAL ở 5 run đầu: 637 NO đúng, 6 QUALITY bị loại; không phải holdout mới.",
+    "exclusions": [
+      [
+        {
+          "feature": "rich_interactive_content",
+          "op": "==",
+          "value": true
+        }
+      ]
+    ],
+    "historical_evaluation": {
+      "development": {
+        "total": 212,
+        "correct": 212,
+        "incorrect": 0,
+        "precision": 1.0,
+        "recall": 0.5564304461942258,
+        "false_rejection": 0,
+        "tested": 1006
+      },
+      "audit": {
+        "total": 56,
+        "correct": 55,
+        "incorrect": 1,
+        "precision": 0.9821428571428571,
+        "recall": 0.49107142857142855,
+        "false_rejection": 1,
+        "tested": 319
+      }
+    }
+  },
+  {
+    "id": "CQF-O002",
+    "name": "Ảnh ít chi tiết, có phân bố sáng",
+    "purpose": "Nhận diện capture ít giá trị từ tổ hợp thị giác, nội dung và tương tác.",
+    "label": "NO_QUALITY",
+    "terms": [
+      {
+        "feature": "screenshot_std",
+        "op": "<=",
+        "value": 10.859351838890388
+      },
+      {
+        "feature": "text_inputs",
+        "op": "<=",
+        "value": 0.5
+      },
+      {
+        "feature": "screenshot_std",
+        "op": "<=",
+        "value": 5.982902883632495
+      },
+      {
+        "feature": "screenshot_entropy",
+        "op": ">",
+        "value": 0.6768292974994101
+      }
+    ],
+    "condition": "HTML/DOM/Text đầy đủ, nhất quán và screenshot giải mã được; Độ lệch chuẩn sáng ảnh 32×32 <= 10.8594; Số ô nhập dữ liệu <= 0.5; Độ lệch chuẩn sáng ảnh 32×32 <= 5.9829; Entropy sáng ảnh 32×32 > 0.676829; loại trừ DOM có nội dung và tương tác phong phú để trả UNKNOWN khi ảnh mâu thuẫn",
+    "evaluation": {
+      "development": {
+        "total": 54,
+        "correct": 32,
+        "incorrect": 22,
+        "precision": 0.5925925925925926,
+        "recall": 0.03062200956937799,
+        "false_rejection": 22,
+        "tested": 2448
+      },
+      "audit": {
+        "total": 0,
+        "correct": null,
+        "incorrect": null,
+        "precision": null,
+        "recall": null,
+        "false_rejection": null,
+        "tested": 0
+      }
+    },
+    "evaluation_basis": "retrospective_group_audit_postchange",
+    "evaluation_note": "Vô hiệu hóa mặc định: đối chiếu hồi cứu 2.448 nhãn MANUAL ở 5 run đầu, rule còn 22 QUALITY bị loại trong 54 match, nên không đủ an toàn. Có thể bật lại ở UI.",
+    "exclusions": [
+      [
+        {
+          "feature": "rich_interactive_content",
+          "op": "==",
+          "value": true
+        }
+      ]
+    ],
+    "default_enabled": false,
+    "historical_evaluation": {
+      "development": {
+        "total": 19,
+        "correct": 18,
+        "incorrect": 1,
+        "precision": 0.9473684210526315,
+        "recall": 0.047244094488188976,
+        "false_rejection": 1,
+        "tested": 1006
+      },
+      "audit": {
+        "total": 8,
+        "correct": 6,
+        "incorrect": 2,
+        "precision": 0.75,
+        "recall": 0.05357142857142857,
+        "false_rejection": 2,
+        "tested": 319
+      }
+    }
+  },
+  {
+    "id": "CQF-O003",
+    "name": "Ảnh đơn giản, nội dung rất ngắn",
+    "purpose": "Nhận diện capture ít giá trị từ tổ hợp thị giác, nội dung và tương tác.",
+    "label": "NO_QUALITY",
+    "terms": [
+      {
+        "feature": "screenshot_std",
+        "op": "<=",
+        "value": 10.859351838890388
+      },
+      {
+        "feature": "text_inputs",
+        "op": "<=",
+        "value": 0.5
+      },
+      {
+        "feature": "screenshot_std",
+        "op": ">",
+        "value": 5.982902883632495
+      },
+      {
+        "feature": "link_text_share",
+        "op": "<=",
+        "value": 0.08355115971870487
+      },
+      {
+        "feature": "chars",
+        "op": "<=",
+        "value": 89.0
+      }
+    ],
+    "condition": "HTML/DOM/Text đầy đủ, nhất quán và screenshot giải mã được; Độ lệch chuẩn sáng ảnh 32×32 <= 10.8594; Số ô nhập dữ liệu <= 0.5; Độ lệch chuẩn sáng ảnh 32×32 > 5.9829; Tỷ lệ ký tự trong liên kết / văn bản hiển thị <= 0.0835512; Số ký tự hiển thị <= 89",
+    "evaluation": {
+      "development": {
+        "total": 15,
+        "correct": 13,
+        "incorrect": 2,
+        "precision": 0.8666666666666667,
+        "recall": 0.03412073490813648,
+        "false_rejection": 2,
+        "tested": 1006
+      },
+      "audit": {
+        "total": 8,
+        "correct": 6,
+        "incorrect": 2,
+        "precision": 0.75,
+        "recall": 0.05357142857142857,
+        "false_rejection": 2,
+        "tested": 319
+      }
+    },
+    "evaluation_basis": "retrospective_group_audit",
+    "evaluation_note": "Audit hồi cứu 319 mẫu từ run khác, tách domain/nội dung khỏi run phát triển. Tập này đã dùng để loại ứng viên kém; số liệu cuối chỉ là hồi cứu, không phải holdout độc lập. 0 lượt khớp nghĩa là chưa có precision."
+  },
+  {
+    "id": "CQF-O004",
+    "name": "Ảnh đơn giản, ít chữ trong liên kết",
+    "purpose": "Nhận diện capture ít giá trị từ tổ hợp thị giác, nội dung và tương tác.",
+    "label": "NO_QUALITY",
+    "terms": [
+      {
+        "feature": "screenshot_std",
+        "op": "<=",
+        "value": 10.859351838890388
+      },
+      {
+        "feature": "text_inputs",
+        "op": "<=",
+        "value": 0.5
+      },
+      {
+        "feature": "screenshot_std",
+        "op": ">",
+        "value": 5.982902883632495
+      },
+      {
+        "feature": "link_text_share",
+        "op": "<=",
+        "value": 0.08355115971870487
+      },
+      {
+        "feature": "chars",
+        "op": ">",
+        "value": 89.0
+      }
+    ],
+    "condition": "HTML/DOM/Text đầy đủ, nhất quán và screenshot giải mã được; Độ lệch chuẩn sáng ảnh 32×32 <= 10.8594; Số ô nhập dữ liệu <= 0.5; Độ lệch chuẩn sáng ảnh 32×32 > 5.9829; Tỷ lệ ký tự trong liên kết / văn bản hiển thị <= 0.0835512; Số ký tự hiển thị > 89",
+    "evaluation": {
+      "development": {
+        "total": 24,
+        "correct": 23,
+        "incorrect": 1,
+        "precision": 0.9583333333333334,
+        "recall": 0.06036745406824147,
+        "false_rejection": 1,
+        "tested": 1006
+      },
+      "audit": {
+        "total": 9,
+        "correct": 9,
+        "incorrect": 0,
+        "precision": 1.0,
+        "recall": 0.08035714285714286,
+        "false_rejection": 0,
+        "tested": 319
+      }
+    },
+    "evaluation_basis": "retrospective_group_audit",
+    "evaluation_note": "Audit hồi cứu 319 mẫu từ run khác, tách domain/nội dung khỏi run phát triển. Tập này đã dùng để loại ứng viên kém; số liệu cuối chỉ là hồi cứu, không phải holdout độc lập. 0 lượt khớp nghĩa là chưa có precision."
+  },
+  {
+    "id": "CQF-O005",
+    "name": "Nội dung đã render và tương tác — nhóm 1",
+    "purpose": "Giữ capture có tổ hợp hình ảnh/nội dung/tương tác tương ứng nhóm có chất lượng trong nghiên cứu.",
+    "label": "HAS_QUALITY",
+    "terms": [
+      {
+        "feature": "screenshot_std",
+        "op": "<=",
+        "value": 10.859351838890388
+      },
+      {
+        "feature": "text_inputs",
+        "op": ">",
+        "value": 0.5
+      },
+      {
+        "feature": "headings",
+        "op": "<=",
+        "value": 2.5
+      }
+    ],
+    "condition": "HTML/DOM/Text đầy đủ, nhất quán và screenshot giải mã được; Độ lệch chuẩn sáng ảnh 32×32 <= 10.8594; Số ô nhập dữ liệu > 0.5; Số heading H1–H6 <= 2.5; không khớp các nhóm chẩn đoán NO_QUALITY CQF-D001, CQF-D002, CQF-D003, CQF-D004, CQF-D005, CQF-D007.",
+    "evaluation": {
+      "development": {
+        "total": 16,
+        "correct": 13,
+        "incorrect": 3,
+        "precision": 0.8125,
+        "recall": 0.0208,
+        "false_rejection": 0,
+        "tested": 1006
+      },
+      "audit": {
+        "total": 2,
+        "correct": 2,
+        "incorrect": 0,
+        "precision": 1.0,
+        "recall": 0.00966183574879227,
+        "false_rejection": 0,
+        "tested": 319
+      }
+    },
+    "evaluation_basis": "retrospective_group_audit",
+    "evaluation_note": "Audit hồi cứu 319 mẫu từ run khác, tách domain/nội dung khỏi run phát triển. Tập này đã dùng để loại ứng viên kém; số liệu cuối chỉ là hồi cứu, không phải holdout độc lập. 0 lượt khớp nghĩa là chưa có precision.",
+    "exclusions": [
+      [
+        {
+          "feature": "text",
+          "op": "contains_all",
+          "value": [
+            "sorry, you have been blocked",
+            "cloudflare ray id",
+            "why have i been blocked"
+          ]
+        },
+        {
+          "feature": "chars",
+          "op": "<=",
+          "value": 1800
+        },
+        {
+          "feature": "inputs",
+          "op": "<=",
+          "value": 0
+        },
+        {
+          "feature": "links",
+          "op": "<=",
+          "value": 3
+        }
+      ],
+      [
+        {
+          "feature": "text",
+          "op": "contains_all",
+          "value": [
+            "network performance measurement",
+            "anonymous connection timing",
+            "measure cdn and network performance"
+          ]
+        },
+        {
+          "feature": "chars",
+          "op": "<=",
+          "value": 500
+        },
+        {
+          "feature": "links",
+          "op": "<=",
+          "value": 0
+        },
+        {
+          "feature": "inputs",
+          "op": "<=",
+          "value": 0
+        }
+      ],
+      [
+        {
+          "feature": "text",
+          "op": "contains_all",
+          "value": [
+            "apache2",
+            "default welcome page",
+            "replace this file"
+          ]
+        },
+        {
+          "feature": "nodes",
+          "op": "<=",
+          "value": 150
+        },
+        {
+          "feature": "inputs",
+          "op": "<=",
+          "value": 0
+        }
+      ],
+      [
+        {
+          "feature": "text",
+          "op": "contains_all",
+          "value": [
+            "under construction",
+            "please check back"
+          ]
+        },
+        {
+          "feature": "chars",
+          "op": "<=",
+          "value": 500
+        },
+        {
+          "feature": "inputs",
+          "op": "<=",
+          "value": 0
+        },
+        {
+          "feature": "links",
+          "op": "<=",
+          "value": 5
+        }
+      ],
+      [
+        {
+          "feature": "text",
+          "op": "contains_all",
+          "value": [
+            "hello world",
+            "this is your first post",
+            "edit or delete it"
+          ]
+        },
+        {
+          "feature": "chars",
+          "op": "<=",
+          "value": 700
+        },
+        {
+          "feature": "inputs",
+          "op": "<=",
+          "value": 0
+        }
+      ],
+      [
+        {
+          "feature": "chars",
+          "op": "<=",
+          "value": 0
+        },
+        {
+          "feature": "title_empty",
+          "op": "==",
+          "value": true
+        },
+        {
+          "feature": "inputs",
+          "op": "<=",
+          "value": 0
+        },
+        {
+          "feature": "images",
+          "op": "<=",
+          "value": 0
+        },
+        {
+          "feature": "screenshot_entropy",
+          "op": "<=",
+          "value": 2.2
+        },
+        {
+          "feature": "screenshot_uniform",
+          "op": "<=",
+          "value": 0.75
+        }
+      ]
+    ]
+  },
+  {
+    "id": "CQF-O006",
+    "name": "Nội dung đã render và tương tác — nhóm 2",
+    "purpose": "Giữ capture có tổ hợp hình ảnh/nội dung/tương tác tương ứng nhóm có chất lượng trong nghiên cứu.",
+    "label": "HAS_QUALITY",
+    "terms": [
+      {
+        "feature": "screenshot_std",
+        "op": ">",
+        "value": 10.859351838890388
+      },
+      {
+        "feature": "screenshot_uniform",
+        "op": "<=",
+        "value": 0.75390625
+      },
+      {
+        "feature": "placeholder",
+        "op": "<=",
+        "value": 0.5
+      },
+      {
+        "feature": "screenshot_entropy",
+        "op": "<=",
+        "value": 3.308773682814641
+      },
+      {
+        "feature": "screenshot_uniform",
+        "op": "<=",
+        "value": 0.6072265625
+      }
+    ],
+    "condition": "HTML/DOM/Text đầy đủ, nhất quán và screenshot giải mã được; Độ lệch chuẩn sáng ảnh 32×32 > 10.8594; Tỷ lệ mức sáng phổ biến nhất <= 0.753906; Số dấu hiệu trang mặc định/chờ triển khai <= 0.5; Entropy sáng ảnh 32×32 <= 3.30877; Tỷ lệ mức sáng phổ biến nhất <= 0.607227; không khớp các nhóm chẩn đoán NO_QUALITY CQF-D001, CQF-D002, CQF-D003, CQF-D004, CQF-D005, CQF-D007.",
+    "evaluation": {
+      "development": {
+        "total": 46,
+        "correct": 43,
+        "incorrect": 3,
+        "precision": 0.9347826086956522,
+        "recall": 0.0688,
+        "false_rejection": 0,
+        "tested": 1006
+      },
+      "audit": {
+        "total": 13,
+        "correct": 9,
+        "incorrect": 4,
+        "precision": 0.6923076923076923,
+        "recall": 0.043478260869565216,
+        "false_rejection": 0,
+        "tested": 319
+      }
+    },
+    "evaluation_basis": "retrospective_group_audit",
+    "evaluation_note": "Audit hồi cứu 319 mẫu từ run khác, tách domain/nội dung khỏi run phát triển. Tập này đã dùng để loại ứng viên kém; số liệu cuối chỉ là hồi cứu, không phải holdout độc lập. 0 lượt khớp nghĩa là chưa có precision.",
+    "exclusions": [
+      [
+        {
+          "feature": "text",
+          "op": "contains_all",
+          "value": [
+            "sorry, you have been blocked",
+            "cloudflare ray id",
+            "why have i been blocked"
+          ]
+        },
+        {
+          "feature": "chars",
+          "op": "<=",
+          "value": 1800
+        },
+        {
+          "feature": "inputs",
+          "op": "<=",
+          "value": 0
+        },
+        {
+          "feature": "links",
+          "op": "<=",
+          "value": 3
+        }
+      ],
+      [
+        {
+          "feature": "text",
+          "op": "contains_all",
+          "value": [
+            "network performance measurement",
+            "anonymous connection timing",
+            "measure cdn and network performance"
+          ]
+        },
+        {
+          "feature": "chars",
+          "op": "<=",
+          "value": 500
+        },
+        {
+          "feature": "links",
+          "op": "<=",
+          "value": 0
+        },
+        {
+          "feature": "inputs",
+          "op": "<=",
+          "value": 0
+        }
+      ],
+      [
+        {
+          "feature": "text",
+          "op": "contains_all",
+          "value": [
+            "apache2",
+            "default welcome page",
+            "replace this file"
+          ]
+        },
+        {
+          "feature": "nodes",
+          "op": "<=",
+          "value": 150
+        },
+        {
+          "feature": "inputs",
+          "op": "<=",
+          "value": 0
+        }
+      ],
+      [
+        {
+          "feature": "text",
+          "op": "contains_all",
+          "value": [
+            "under construction",
+            "please check back"
+          ]
+        },
+        {
+          "feature": "chars",
+          "op": "<=",
+          "value": 500
+        },
+        {
+          "feature": "inputs",
+          "op": "<=",
+          "value": 0
+        },
+        {
+          "feature": "links",
+          "op": "<=",
+          "value": 5
+        }
+      ],
+      [
+        {
+          "feature": "text",
+          "op": "contains_all",
+          "value": [
+            "hello world",
+            "this is your first post",
+            "edit or delete it"
+          ]
+        },
+        {
+          "feature": "chars",
+          "op": "<=",
+          "value": 700
+        },
+        {
+          "feature": "inputs",
+          "op": "<=",
+          "value": 0
+        }
+      ],
+      [
+        {
+          "feature": "chars",
+          "op": "<=",
+          "value": 0
+        },
+        {
+          "feature": "title_empty",
+          "op": "==",
+          "value": true
+        },
+        {
+          "feature": "inputs",
+          "op": "<=",
+          "value": 0
+        },
+        {
+          "feature": "images",
+          "op": "<=",
+          "value": 0
+        },
+        {
+          "feature": "screenshot_entropy",
+          "op": "<=",
+          "value": 2.2
+        },
+        {
+          "feature": "screenshot_uniform",
+          "op": "<=",
+          "value": 0.75
+        }
+      ]
+    ]
+  },
+  {
+    "id": "CQF-O007",
+    "name": "Nội dung đã render và tương tác — nhóm 3",
+    "purpose": "Giữ capture có tổ hợp hình ảnh/nội dung/tương tác tương ứng nhóm có chất lượng trong nghiên cứu.",
+    "label": "HAS_QUALITY",
+    "terms": [
+      {
+        "feature": "screenshot_std",
+        "op": ">",
+        "value": 10.859351838890388
+      },
+      {
+        "feature": "screenshot_uniform",
+        "op": "<=",
+        "value": 0.75390625
+      },
+      {
+        "feature": "placeholder",
+        "op": "<=",
+        "value": 0.5
+      },
+      {
+        "feature": "screenshot_entropy",
+        "op": "<=",
+        "value": 3.308773682814641
+      },
+      {
+        "feature": "screenshot_uniform",
+        "op": ">",
+        "value": 0.6072265625
+      }
+    ],
+    "condition": "HTML/DOM/Text đầy đủ, nhất quán và screenshot giải mã được; Độ lệch chuẩn sáng ảnh 32×32 > 10.8594; Tỷ lệ mức sáng phổ biến nhất <= 0.753906; Số dấu hiệu trang mặc định/chờ triển khai <= 0.5; Entropy sáng ảnh 32×32 <= 3.30877; Tỷ lệ mức sáng phổ biến nhất > 0.607227; không khớp các nhóm chẩn đoán NO_QUALITY CQF-D001, CQF-D002, CQF-D003, CQF-D004, CQF-D005, CQF-D007.",
+    "evaluation": {
+      "development": {
+        "total": 62,
+        "correct": 60,
+        "incorrect": 2,
+        "precision": 0.967741935483871,
+        "recall": 0.096,
+        "false_rejection": 0,
+        "tested": 1006
+      },
+      "audit": {
+        "total": 19,
+        "correct": 19,
+        "incorrect": 0,
+        "precision": 1.0,
+        "recall": 0.09178743961352658,
+        "false_rejection": 0,
+        "tested": 319
+      }
+    },
+    "evaluation_basis": "retrospective_group_audit",
+    "evaluation_note": "Audit hồi cứu 319 mẫu từ run khác, tách domain/nội dung khỏi run phát triển. Tập này đã dùng để loại ứng viên kém; số liệu cuối chỉ là hồi cứu, không phải holdout độc lập. 0 lượt khớp nghĩa là chưa có precision.",
+    "exclusions": [
+      [
+        {
+          "feature": "text",
+          "op": "contains_all",
+          "value": [
+            "sorry, you have been blocked",
+            "cloudflare ray id",
+            "why have i been blocked"
+          ]
+        },
+        {
+          "feature": "chars",
+          "op": "<=",
+          "value": 1800
+        },
+        {
+          "feature": "inputs",
+          "op": "<=",
+          "value": 0
+        },
+        {
+          "feature": "links",
+          "op": "<=",
+          "value": 3
+        }
+      ],
+      [
+        {
+          "feature": "text",
+          "op": "contains_all",
+          "value": [
+            "network performance measurement",
+            "anonymous connection timing",
+            "measure cdn and network performance"
+          ]
+        },
+        {
+          "feature": "chars",
+          "op": "<=",
+          "value": 500
+        },
+        {
+          "feature": "links",
+          "op": "<=",
+          "value": 0
+        },
+        {
+          "feature": "inputs",
+          "op": "<=",
+          "value": 0
+        }
+      ],
+      [
+        {
+          "feature": "text",
+          "op": "contains_all",
+          "value": [
+            "apache2",
+            "default welcome page",
+            "replace this file"
+          ]
+        },
+        {
+          "feature": "nodes",
+          "op": "<=",
+          "value": 150
+        },
+        {
+          "feature": "inputs",
+          "op": "<=",
+          "value": 0
+        }
+      ],
+      [
+        {
+          "feature": "text",
+          "op": "contains_all",
+          "value": [
+            "under construction",
+            "please check back"
+          ]
+        },
+        {
+          "feature": "chars",
+          "op": "<=",
+          "value": 500
+        },
+        {
+          "feature": "inputs",
+          "op": "<=",
+          "value": 0
+        },
+        {
+          "feature": "links",
+          "op": "<=",
+          "value": 5
+        }
+      ],
+      [
+        {
+          "feature": "text",
+          "op": "contains_all",
+          "value": [
+            "hello world",
+            "this is your first post",
+            "edit or delete it"
+          ]
+        },
+        {
+          "feature": "chars",
+          "op": "<=",
+          "value": 700
+        },
+        {
+          "feature": "inputs",
+          "op": "<=",
+          "value": 0
+        }
+      ],
+      [
+        {
+          "feature": "chars",
+          "op": "<=",
+          "value": 0
+        },
+        {
+          "feature": "title_empty",
+          "op": "==",
+          "value": true
+        },
+        {
+          "feature": "inputs",
+          "op": "<=",
+          "value": 0
+        },
+        {
+          "feature": "images",
+          "op": "<=",
+          "value": 0
+        },
+        {
+          "feature": "screenshot_entropy",
+          "op": "<=",
+          "value": 2.2
+        },
+        {
+          "feature": "screenshot_uniform",
+          "op": "<=",
+          "value": 0.75
+        }
+      ]
+    ]
+  },
+  {
+    "id": "CQF-O008",
+    "name": "Nội dung đã render và tương tác — nhóm 4",
+    "purpose": "Giữ capture có tổ hợp hình ảnh/nội dung/tương tác tương ứng nhóm có chất lượng trong nghiên cứu.",
+    "label": "HAS_QUALITY",
+    "terms": [
+      {
+        "feature": "screenshot_std",
+        "op": ">",
+        "value": 10.859351838890388
+      },
+      {
+        "feature": "screenshot_uniform",
+        "op": "<=",
+        "value": 0.75390625
+      },
+      {
+        "feature": "placeholder",
+        "op": "<=",
+        "value": 0.5
+      },
+      {
+        "feature": "screenshot_entropy",
+        "op": ">",
+        "value": 3.308773682814641
+      },
+      {
+        "feature": "scripts",
+        "op": "<=",
+        "value": 1.0
+      }
+    ],
+    "condition": "HTML/DOM/Text đầy đủ, nhất quán và screenshot giải mã được; Độ lệch chuẩn sáng ảnh 32×32 > 10.8594; Tỷ lệ mức sáng phổ biến nhất <= 0.753906; Số dấu hiệu trang mặc định/chờ triển khai <= 0.5; Entropy sáng ảnh 32×32 > 3.30877; Số script trong DOM <= 1; không khớp các nhóm chẩn đoán NO_QUALITY CQF-D001, CQF-D002, CQF-D003, CQF-D004, CQF-D005, CQF-D007.",
+    "evaluation": {
+      "development": {
+        "total": 52,
+        "correct": 50,
+        "incorrect": 2,
+        "precision": 0.9615384615384616,
+        "recall": 0.08,
+        "false_rejection": 0,
+        "tested": 1006
+      },
+      "audit": {
+        "total": 11,
+        "correct": 9,
+        "incorrect": 2,
+        "precision": 0.8181818181818182,
+        "recall": 0.043478260869565216,
+        "false_rejection": 0,
+        "tested": 319
+      }
+    },
+    "evaluation_basis": "retrospective_group_audit",
+    "evaluation_note": "Audit hồi cứu 319 mẫu từ run khác, tách domain/nội dung khỏi run phát triển. Tập này đã dùng để loại ứng viên kém; số liệu cuối chỉ là hồi cứu, không phải holdout độc lập. 0 lượt khớp nghĩa là chưa có precision.",
+    "exclusions": [
+      [
+        {
+          "feature": "text",
+          "op": "contains_all",
+          "value": [
+            "sorry, you have been blocked",
+            "cloudflare ray id",
+            "why have i been blocked"
+          ]
+        },
+        {
+          "feature": "chars",
+          "op": "<=",
+          "value": 1800
+        },
+        {
+          "feature": "inputs",
+          "op": "<=",
+          "value": 0
+        },
+        {
+          "feature": "links",
+          "op": "<=",
+          "value": 3
+        }
+      ],
+      [
+        {
+          "feature": "text",
+          "op": "contains_all",
+          "value": [
+            "network performance measurement",
+            "anonymous connection timing",
+            "measure cdn and network performance"
+          ]
+        },
+        {
+          "feature": "chars",
+          "op": "<=",
+          "value": 500
+        },
+        {
+          "feature": "links",
+          "op": "<=",
+          "value": 0
+        },
+        {
+          "feature": "inputs",
+          "op": "<=",
+          "value": 0
+        }
+      ],
+      [
+        {
+          "feature": "text",
+          "op": "contains_all",
+          "value": [
+            "apache2",
+            "default welcome page",
+            "replace this file"
+          ]
+        },
+        {
+          "feature": "nodes",
+          "op": "<=",
+          "value": 150
+        },
+        {
+          "feature": "inputs",
+          "op": "<=",
+          "value": 0
+        }
+      ],
+      [
+        {
+          "feature": "text",
+          "op": "contains_all",
+          "value": [
+            "under construction",
+            "please check back"
+          ]
+        },
+        {
+          "feature": "chars",
+          "op": "<=",
+          "value": 500
+        },
+        {
+          "feature": "inputs",
+          "op": "<=",
+          "value": 0
+        },
+        {
+          "feature": "links",
+          "op": "<=",
+          "value": 5
+        }
+      ],
+      [
+        {
+          "feature": "text",
+          "op": "contains_all",
+          "value": [
+            "hello world",
+            "this is your first post",
+            "edit or delete it"
+          ]
+        },
+        {
+          "feature": "chars",
+          "op": "<=",
+          "value": 700
+        },
+        {
+          "feature": "inputs",
+          "op": "<=",
+          "value": 0
+        }
+      ],
+      [
+        {
+          "feature": "chars",
+          "op": "<=",
+          "value": 0
+        },
+        {
+          "feature": "title_empty",
+          "op": "==",
+          "value": true
+        },
+        {
+          "feature": "inputs",
+          "op": "<=",
+          "value": 0
+        },
+        {
+          "feature": "images",
+          "op": "<=",
+          "value": 0
+        },
+        {
+          "feature": "screenshot_entropy",
+          "op": "<=",
+          "value": 2.2
+        },
+        {
+          "feature": "screenshot_uniform",
+          "op": "<=",
+          "value": 0.75
+        }
+      ]
+    ]
+  },
+  {
+    "id": "CQF-O009",
+    "name": "Nội dung đã render và tương tác — nhóm 5",
+    "purpose": "Giữ capture có tổ hợp hình ảnh/nội dung/tương tác tương ứng nhóm có chất lượng trong nghiên cứu.",
+    "label": "HAS_QUALITY",
+    "terms": [
+      {
+        "feature": "screenshot_std",
+        "op": ">",
+        "value": 10.859351838890388
+      },
+      {
+        "feature": "screenshot_uniform",
+        "op": "<=",
+        "value": 0.75390625
+      },
+      {
+        "feature": "placeholder",
+        "op": "<=",
+        "value": 0.5
+      },
+      {
+        "feature": "screenshot_entropy",
+        "op": ">",
+        "value": 3.308773682814641
+      },
+      {
+        "feature": "scripts",
+        "op": ">",
+        "value": 1.0
+      }
+    ],
+    "condition": "HTML/DOM/Text đầy đủ, nhất quán và screenshot giải mã được; Độ lệch chuẩn sáng ảnh 32×32 > 10.8594; Tỷ lệ mức sáng phổ biến nhất <= 0.753906; Số dấu hiệu trang mặc định/chờ triển khai <= 0.5; Entropy sáng ảnh 32×32 > 3.30877; Số script trong DOM > 1; không khớp các nhóm chẩn đoán NO_QUALITY CQF-D001, CQF-D002, CQF-D003, CQF-D004, CQF-D005, CQF-D007.",
+    "evaluation": {
+      "development": {
+        "total": 371,
+        "correct": 371,
+        "incorrect": 0,
+        "precision": 1.0,
+        "recall": 0.5936,
+        "false_rejection": 0,
+        "tested": 1006
+      },
+      "audit": {
+        "total": 136,
+        "correct": 135,
+        "incorrect": 1,
+        "precision": 0.9926470588235294,
+        "recall": 0.6521739130434783,
+        "false_rejection": 0,
+        "tested": 319
+      }
+    },
+    "evaluation_basis": "retrospective_group_audit",
+    "evaluation_note": "Audit hồi cứu 319 mẫu từ run khác, tách domain/nội dung khỏi run phát triển. Tập này đã dùng để loại ứng viên kém; số liệu cuối chỉ là hồi cứu, không phải holdout độc lập. 0 lượt khớp nghĩa là chưa có precision.",
+    "exclusions": [
+      [
+        {
+          "feature": "text",
+          "op": "contains_all",
+          "value": [
+            "sorry, you have been blocked",
+            "cloudflare ray id",
+            "why have i been blocked"
+          ]
+        },
+        {
+          "feature": "chars",
+          "op": "<=",
+          "value": 1800
+        },
+        {
+          "feature": "inputs",
+          "op": "<=",
+          "value": 0
+        },
+        {
+          "feature": "links",
+          "op": "<=",
+          "value": 3
+        }
+      ],
+      [
+        {
+          "feature": "text",
+          "op": "contains_all",
+          "value": [
+            "network performance measurement",
+            "anonymous connection timing",
+            "measure cdn and network performance"
+          ]
+        },
+        {
+          "feature": "chars",
+          "op": "<=",
+          "value": 500
+        },
+        {
+          "feature": "links",
+          "op": "<=",
+          "value": 0
+        },
+        {
+          "feature": "inputs",
+          "op": "<=",
+          "value": 0
+        }
+      ],
+      [
+        {
+          "feature": "text",
+          "op": "contains_all",
+          "value": [
+            "apache2",
+            "default welcome page",
+            "replace this file"
+          ]
+        },
+        {
+          "feature": "nodes",
+          "op": "<=",
+          "value": 150
+        },
+        {
+          "feature": "inputs",
+          "op": "<=",
+          "value": 0
+        }
+      ],
+      [
+        {
+          "feature": "text",
+          "op": "contains_all",
+          "value": [
+            "under construction",
+            "please check back"
+          ]
+        },
+        {
+          "feature": "chars",
+          "op": "<=",
+          "value": 500
+        },
+        {
+          "feature": "inputs",
+          "op": "<=",
+          "value": 0
+        },
+        {
+          "feature": "links",
+          "op": "<=",
+          "value": 5
+        }
+      ],
+      [
+        {
+          "feature": "text",
+          "op": "contains_all",
+          "value": [
+            "hello world",
+            "this is your first post",
+            "edit or delete it"
+          ]
+        },
+        {
+          "feature": "chars",
+          "op": "<=",
+          "value": 700
+        },
+        {
+          "feature": "inputs",
+          "op": "<=",
+          "value": 0
+        }
+      ],
+      [
+        {
+          "feature": "chars",
+          "op": "<=",
+          "value": 0
+        },
+        {
+          "feature": "title_empty",
+          "op": "==",
+          "value": true
+        },
+        {
+          "feature": "inputs",
+          "op": "<=",
+          "value": 0
+        },
+        {
+          "feature": "images",
+          "op": "<=",
+          "value": 0
+        },
+        {
+          "feature": "screenshot_entropy",
+          "op": "<=",
+          "value": 2.2
+        },
+        {
+          "feature": "screenshot_uniform",
+          "op": "<=",
+          "value": 0.75
+        }
+      ]
+    ]
+  },
+  {
+    "id": "CQF-O010",
+    "name": "Nền chiếm ưu thế, tiêu đề ngắn",
+    "purpose": "Nhận diện capture ít giá trị từ tổ hợp thị giác, nội dung và tương tác.",
+    "label": "NO_QUALITY",
+    "terms": [
+      {
+        "feature": "screenshot_std",
+        "op": ">",
+        "value": 10.859351838890388
+      },
+      {
+        "feature": "screenshot_uniform",
+        "op": ">",
+        "value": 0.75390625
+      },
+      {
+        "feature": "inputs",
+        "op": "<=",
+        "value": 0.5
+      },
+      {
+        "feature": "title_chars",
+        "op": "<=",
+        "value": 25.0
+      },
+      {
+        "feature": "auth_actions",
+        "op": "<",
+        "value": 2
+      }
+    ],
+    "condition": "HTML/DOM/Text đầy đủ, nhất quán và screenshot giải mã được; Độ lệch chuẩn sáng ảnh 32×32 > 10.8594; Tỷ lệ mức sáng phổ biến nhất > 0.753906; Số input/textarea/select <= 0.5; Số ký tự tiêu đề <= 25; ít hơn 2 hành động đăng nhập rõ ràng.",
+    "evaluation": {
+      "development": {
+        "total": 21,
+        "correct": 19,
+        "incorrect": 2,
+        "precision": 0.9047619047619048,
+        "recall": 0.049868766404199474,
+        "false_rejection": 2,
+        "tested": 1006
+      },
+      "audit": {
+        "total": 8,
+        "correct": 6,
+        "incorrect": 2,
+        "precision": 0.75,
+        "recall": 0.05357142857142857,
+        "false_rejection": 2,
+        "tested": 319
+      }
+    },
+    "evaluation_basis": "retrospective_group_audit",
+    "evaluation_note": "Audit hồi cứu 319 mẫu từ run khác, tách domain/nội dung khỏi run phát triển. Tập này đã dùng để loại ứng viên kém; số liệu cuối chỉ là hồi cứu, không phải holdout độc lập. 0 lượt khớp nghĩa là chưa có precision."
+  },
+  {
+    "id": "CQF-O011",
+    "name": "Nội dung đã render và tương tác — nhóm 6",
+    "purpose": "Giữ capture có tổ hợp hình ảnh/nội dung/tương tác tương ứng nhóm có chất lượng trong nghiên cứu.",
+    "label": "HAS_QUALITY",
+    "terms": [
+      {
+        "feature": "screenshot_std",
+        "op": ">",
+        "value": 10.859351838890388
+      },
+      {
+        "feature": "screenshot_uniform",
+        "op": ">",
+        "value": 0.75390625
+      },
+      {
+        "feature": "inputs",
+        "op": "<=",
+        "value": 0.5
+      },
+      {
+        "feature": "title_chars",
+        "op": ">",
+        "value": 25.0
+      }
+    ],
+    "condition": "HTML/DOM/Text đầy đủ, nhất quán và screenshot giải mã được; Độ lệch chuẩn sáng ảnh 32×32 > 10.8594; Tỷ lệ mức sáng phổ biến nhất > 0.753906; Số input/textarea/select <= 0.5; Số ký tự tiêu đề > 25; không khớp các nhóm chẩn đoán NO_QUALITY CQF-D001, CQF-D002, CQF-D003, CQF-D004, CQF-D005, CQF-D007.",
+    "evaluation": {
+      "development": {
+        "total": 13,
+        "correct": 12,
+        "incorrect": 1,
+        "precision": 0.9230769230769231,
+        "recall": 0.0192,
+        "false_rejection": 0,
+        "tested": 1006
+      },
+      "audit": {
+        "total": 5,
+        "correct": 4,
+        "incorrect": 1,
+        "precision": 0.8,
+        "recall": 0.01932367149758454,
+        "false_rejection": 0,
+        "tested": 319
+      }
+    },
+    "evaluation_basis": "retrospective_group_audit",
+    "evaluation_note": "Audit hồi cứu 319 mẫu từ run khác, tách domain/nội dung khỏi run phát triển. Tập này đã dùng để loại ứng viên kém; số liệu cuối chỉ là hồi cứu, không phải holdout độc lập. 0 lượt khớp nghĩa là chưa có precision.",
+    "exclusions": [
+      [
+        {
+          "feature": "text",
+          "op": "contains_all",
+          "value": [
+            "sorry, you have been blocked",
+            "cloudflare ray id",
+            "why have i been blocked"
+          ]
+        },
+        {
+          "feature": "chars",
+          "op": "<=",
+          "value": 1800
+        },
+        {
+          "feature": "inputs",
+          "op": "<=",
+          "value": 0
+        },
+        {
+          "feature": "links",
+          "op": "<=",
+          "value": 3
+        }
+      ],
+      [
+        {
+          "feature": "text",
+          "op": "contains_all",
+          "value": [
+            "network performance measurement",
+            "anonymous connection timing",
+            "measure cdn and network performance"
+          ]
+        },
+        {
+          "feature": "chars",
+          "op": "<=",
+          "value": 500
+        },
+        {
+          "feature": "links",
+          "op": "<=",
+          "value": 0
+        },
+        {
+          "feature": "inputs",
+          "op": "<=",
+          "value": 0
+        }
+      ],
+      [
+        {
+          "feature": "text",
+          "op": "contains_all",
+          "value": [
+            "apache2",
+            "default welcome page",
+            "replace this file"
+          ]
+        },
+        {
+          "feature": "nodes",
+          "op": "<=",
+          "value": 150
+        },
+        {
+          "feature": "inputs",
+          "op": "<=",
+          "value": 0
+        }
+      ],
+      [
+        {
+          "feature": "text",
+          "op": "contains_all",
+          "value": [
+            "under construction",
+            "please check back"
+          ]
+        },
+        {
+          "feature": "chars",
+          "op": "<=",
+          "value": 500
+        },
+        {
+          "feature": "inputs",
+          "op": "<=",
+          "value": 0
+        },
+        {
+          "feature": "links",
+          "op": "<=",
+          "value": 5
+        }
+      ],
+      [
+        {
+          "feature": "text",
+          "op": "contains_all",
+          "value": [
+            "hello world",
+            "this is your first post",
+            "edit or delete it"
+          ]
+        },
+        {
+          "feature": "chars",
+          "op": "<=",
+          "value": 700
+        },
+        {
+          "feature": "inputs",
+          "op": "<=",
+          "value": 0
+        }
+      ],
+      [
+        {
+          "feature": "chars",
+          "op": "<=",
+          "value": 0
+        },
+        {
+          "feature": "title_empty",
+          "op": "==",
+          "value": true
+        },
+        {
+          "feature": "inputs",
+          "op": "<=",
+          "value": 0
+        },
+        {
+          "feature": "images",
+          "op": "<=",
+          "value": 0
+        },
+        {
+          "feature": "screenshot_entropy",
+          "op": "<=",
+          "value": 2.2
+        },
+        {
+          "feature": "screenshot_uniform",
+          "op": "<=",
+          "value": 0.75
+        }
+      ]
+    ]
+  },
+  {
+    "id": "CQF-O012",
+    "name": "Nội dung đã render và tương tác — nhóm 7",
+    "purpose": "Giữ capture có tổ hợp hình ảnh/nội dung/tương tác tương ứng nhóm có chất lượng trong nghiên cứu.",
+    "label": "HAS_QUALITY",
+    "terms": [
+      {
+        "feature": "screenshot_std",
+        "op": ">",
+        "value": 10.859351838890388
+      },
+      {
+        "feature": "screenshot_uniform",
+        "op": ">",
+        "value": 0.75390625
+      },
+      {
+        "feature": "inputs",
+        "op": ">",
+        "value": 0.5
+      },
+      {
+        "feature": "title_chars",
+        "op": ">",
+        "value": 10.5
+      },
+      {
+        "feature": "chars",
+        "op": "<=",
+        "value": 1320.199999999999
+      }
+    ],
+    "condition": "HTML/DOM/Text đầy đủ, nhất quán và screenshot giải mã được; Độ lệch chuẩn sáng ảnh 32×32 > 10.8594; Tỷ lệ mức sáng phổ biến nhất > 0.753906; Số input/textarea/select > 0.5; Số ký tự tiêu đề > 10.5; Số ký tự hiển thị <= 1320.2; không khớp các nhóm chẩn đoán NO_QUALITY CQF-D001, CQF-D002, CQF-D003, CQF-D004, CQF-D005, CQF-D007.",
+    "evaluation": {
+      "development": {
+        "total": 14,
+        "correct": 14,
+        "incorrect": 0,
+        "precision": 1.0,
+        "recall": 0.0224,
+        "false_rejection": 0,
+        "tested": 1006
+      },
+      "audit": {
+        "total": 3,
+        "correct": 3,
+        "incorrect": 0,
+        "precision": 1.0,
+        "recall": 0.014492753623188406,
+        "false_rejection": 0,
+        "tested": 319
+      }
+    },
+    "evaluation_basis": "retrospective_group_audit",
+    "evaluation_note": "Audit hồi cứu 319 mẫu từ run khác, tách domain/nội dung khỏi run phát triển. Tập này đã dùng để loại ứng viên kém; số liệu cuối chỉ là hồi cứu, không phải holdout độc lập. 0 lượt khớp nghĩa là chưa có precision.",
+    "exclusions": [
+      [
+        {
+          "feature": "text",
+          "op": "contains_all",
+          "value": [
+            "sorry, you have been blocked",
+            "cloudflare ray id",
+            "why have i been blocked"
+          ]
+        },
+        {
+          "feature": "chars",
+          "op": "<=",
+          "value": 1800
+        },
+        {
+          "feature": "inputs",
+          "op": "<=",
+          "value": 0
+        },
+        {
+          "feature": "links",
+          "op": "<=",
+          "value": 3
+        }
+      ],
+      [
+        {
+          "feature": "text",
+          "op": "contains_all",
+          "value": [
+            "network performance measurement",
+            "anonymous connection timing",
+            "measure cdn and network performance"
+          ]
+        },
+        {
+          "feature": "chars",
+          "op": "<=",
+          "value": 500
+        },
+        {
+          "feature": "links",
+          "op": "<=",
+          "value": 0
+        },
+        {
+          "feature": "inputs",
+          "op": "<=",
+          "value": 0
+        }
+      ],
+      [
+        {
+          "feature": "text",
+          "op": "contains_all",
+          "value": [
+            "apache2",
+            "default welcome page",
+            "replace this file"
+          ]
+        },
+        {
+          "feature": "nodes",
+          "op": "<=",
+          "value": 150
+        },
+        {
+          "feature": "inputs",
+          "op": "<=",
+          "value": 0
+        }
+      ],
+      [
+        {
+          "feature": "text",
+          "op": "contains_all",
+          "value": [
+            "under construction",
+            "please check back"
+          ]
+        },
+        {
+          "feature": "chars",
+          "op": "<=",
+          "value": 500
+        },
+        {
+          "feature": "inputs",
+          "op": "<=",
+          "value": 0
+        },
+        {
+          "feature": "links",
+          "op": "<=",
+          "value": 5
+        }
+      ],
+      [
+        {
+          "feature": "text",
+          "op": "contains_all",
+          "value": [
+            "hello world",
+            "this is your first post",
+            "edit or delete it"
+          ]
+        },
+        {
+          "feature": "chars",
+          "op": "<=",
+          "value": 700
+        },
+        {
+          "feature": "inputs",
+          "op": "<=",
+          "value": 0
+        }
+      ],
+      [
+        {
+          "feature": "chars",
+          "op": "<=",
+          "value": 0
+        },
+        {
+          "feature": "title_empty",
+          "op": "==",
+          "value": true
+        },
+        {
+          "feature": "inputs",
+          "op": "<=",
+          "value": 0
+        },
+        {
+          "feature": "images",
+          "op": "<=",
+          "value": 0
+        },
+        {
+          "feature": "screenshot_entropy",
+          "op": "<=",
+          "value": 2.2
+        },
+        {
+          "feature": "screenshot_uniform",
+          "op": "<=",
+          "value": 0.75
+        }
+      ]
+    ]
+  },
+  {
+    "id": "CQF-O013",
+    "name": "Nội dung đã render và tương tác — nhóm 8",
+    "purpose": "Giữ capture có tổ hợp hình ảnh/nội dung/tương tác tương ứng nhóm có chất lượng trong nghiên cứu.",
+    "label": "HAS_QUALITY",
+    "terms": [
+      {
+        "feature": "screenshot_std",
+        "op": ">",
+        "value": 10.859351838890388
+      },
+      {
+        "feature": "screenshot_uniform",
+        "op": ">",
+        "value": 0.75390625
+      },
+      {
+        "feature": "inputs",
+        "op": ">",
+        "value": 0.5
+      },
+      {
+        "feature": "title_chars",
+        "op": ">",
+        "value": 10.5
+      },
+      {
+        "feature": "chars",
+        "op": ">",
+        "value": 1320.199999999999
+      }
+    ],
+    "condition": "HTML/DOM/Text đầy đủ, nhất quán và screenshot giải mã được; Độ lệch chuẩn sáng ảnh 32×32 > 10.8594; Tỷ lệ mức sáng phổ biến nhất > 0.753906; Số input/textarea/select > 0.5; Số ký tự tiêu đề > 10.5; Số ký tự hiển thị > 1320.2; không khớp các nhóm chẩn đoán NO_QUALITY CQF-D001, CQF-D002, CQF-D003, CQF-D004, CQF-D005, CQF-D007.",
+    "evaluation": {
+      "development": {
+        "total": 15,
+        "correct": 13,
+        "incorrect": 2,
+        "precision": 0.8666666666666667,
+        "recall": 0.0208,
+        "false_rejection": 0,
+        "tested": 1006
+      },
+      "audit": {
+        "total": 2,
+        "correct": 2,
+        "incorrect": 0,
+        "precision": 1.0,
+        "recall": 0.00966183574879227,
+        "false_rejection": 0,
+        "tested": 319
+      }
+    },
+    "evaluation_basis": "retrospective_group_audit",
+    "evaluation_note": "Audit hồi cứu 319 mẫu từ run khác, tách domain/nội dung khỏi run phát triển. Tập này đã dùng để loại ứng viên kém; số liệu cuối chỉ là hồi cứu, không phải holdout độc lập. 0 lượt khớp nghĩa là chưa có precision.",
+    "exclusions": [
+      [
+        {
+          "feature": "text",
+          "op": "contains_all",
+          "value": [
+            "sorry, you have been blocked",
+            "cloudflare ray id",
+            "why have i been blocked"
+          ]
+        },
+        {
+          "feature": "chars",
+          "op": "<=",
+          "value": 1800
+        },
+        {
+          "feature": "inputs",
+          "op": "<=",
+          "value": 0
+        },
+        {
+          "feature": "links",
+          "op": "<=",
+          "value": 3
+        }
+      ],
+      [
+        {
+          "feature": "text",
+          "op": "contains_all",
+          "value": [
+            "network performance measurement",
+            "anonymous connection timing",
+            "measure cdn and network performance"
+          ]
+        },
+        {
+          "feature": "chars",
+          "op": "<=",
+          "value": 500
+        },
+        {
+          "feature": "links",
+          "op": "<=",
+          "value": 0
+        },
+        {
+          "feature": "inputs",
+          "op": "<=",
+          "value": 0
+        }
+      ],
+      [
+        {
+          "feature": "text",
+          "op": "contains_all",
+          "value": [
+            "apache2",
+            "default welcome page",
+            "replace this file"
+          ]
+        },
+        {
+          "feature": "nodes",
+          "op": "<=",
+          "value": 150
+        },
+        {
+          "feature": "inputs",
+          "op": "<=",
+          "value": 0
+        }
+      ],
+      [
+        {
+          "feature": "text",
+          "op": "contains_all",
+          "value": [
+            "under construction",
+            "please check back"
+          ]
+        },
+        {
+          "feature": "chars",
+          "op": "<=",
+          "value": 500
+        },
+        {
+          "feature": "inputs",
+          "op": "<=",
+          "value": 0
+        },
+        {
+          "feature": "links",
+          "op": "<=",
+          "value": 5
+        }
+      ],
+      [
+        {
+          "feature": "text",
+          "op": "contains_all",
+          "value": [
+            "hello world",
+            "this is your first post",
+            "edit or delete it"
+          ]
+        },
+        {
+          "feature": "chars",
+          "op": "<=",
+          "value": 700
+        },
+        {
+          "feature": "inputs",
+          "op": "<=",
+          "value": 0
+        }
+      ],
+      [
+        {
+          "feature": "chars",
+          "op": "<=",
+          "value": 0
+        },
+        {
+          "feature": "title_empty",
+          "op": "==",
+          "value": true
+        },
+        {
+          "feature": "inputs",
+          "op": "<=",
+          "value": 0
+        },
+        {
+          "feature": "images",
+          "op": "<=",
+          "value": 0
+        },
+        {
+          "feature": "screenshot_entropy",
+          "op": "<=",
+          "value": 2.2
+        },
+        {
+          "feature": "screenshot_uniform",
+          "op": "<=",
+          "value": 0.75
+        }
+      ]
+    ]
+  },
+  {
+    "id": "CQF-D001",
+    "name": "Trang chặn truy cập có chữ ký Cloudflare",
+    "label": "NO_QUALITY",
+    "terms": [
+      {
+        "feature": "text",
+        "op": "contains_all",
+        "value": [
+          "sorry, you have been blocked",
+          "cloudflare ray id",
+          "why have i been blocked"
+        ]
+      },
+      {
+        "feature": "chars",
+        "op": "<=",
+        "value": 1800
+      },
+      {
+        "feature": "inputs",
+        "op": "<=",
+        "value": 0
+      },
+      {
+        "feature": "links",
+        "op": "<=",
+        "value": 3
+      }
+    ],
+    "purpose": "Xác định trang từ chối truy cập, không suy chất lượng từ HTTP 200 hoặc hình vẽ lỗi.",
+    "condition": "HTML/DOM/Text đầy đủ, nhất quán; Tiêu đề và văn bản chứa đủ “sorry, you have been blocked” + “cloudflare ray id” + “why have i been blocked”; Ký tự hiển thị <= 1800; Số ô input/textarea/select <= 0; Số liên kết <= 3",
+    "evaluation": {
+      "development": {
+        "total": 6,
+        "correct": 6,
+        "incorrect": 0,
+        "precision": 1.0,
+        "recall": 0.015748031496062992,
+        "false_rejection": 0,
+        "tested": 1006
+      },
+      "audit": {
+        "total": 0,
+        "correct": 0,
+        "incorrect": 0,
+        "precision": null,
+        "recall": 0.0,
+        "false_rejection": 0,
+        "tested": 319
+      }
+    },
+    "evaluation_basis": "retrospective_group_audit",
+    "evaluation_note": "Audit hồi cứu 319 mẫu từ run khác, tách domain/nội dung khỏi run phát triển. Tập này đã dùng để loại ứng viên kém; số liệu cuối chỉ là hồi cứu, không phải holdout độc lập. 0 lượt khớp nghĩa là chưa có precision."
+  },
+  {
+    "id": "CQF-D002",
+    "name": "Endpoint chỉ đo hiệu năng mạng",
+    "label": "NO_QUALITY",
+    "terms": [
+      {
+        "feature": "text",
+        "op": "contains_all",
+        "value": [
+          "network performance measurement",
+          "anonymous connection timing",
+          "measure cdn and network performance"
+        ]
+      },
+      {
+        "feature": "chars",
+        "op": "<=",
+        "value": 500
+      },
+      {
+        "feature": "links",
+        "op": "<=",
+        "value": 0
+      },
+      {
+        "feature": "inputs",
+        "op": "<=",
+        "value": 0
+      }
+    ],
+    "purpose": "Endpoint đo mạng chỉ có thông báo kỹ thuật, không có nội dung website để nghiên cứu.",
+    "condition": "HTML/DOM/Text đầy đủ, nhất quán; Tiêu đề và văn bản chứa đủ “network performance measurement” + “anonymous connection timing” + “measure cdn and network performance”; Ký tự hiển thị <= 500; Số liên kết <= 0; Số ô input/textarea/select <= 0",
+    "evaluation": {
+      "development": {
+        "total": 6,
+        "correct": 6,
+        "incorrect": 0,
+        "precision": 1.0,
+        "recall": 0.015748031496062992,
+        "false_rejection": 0,
+        "tested": 1006
+      },
+      "audit": {
+        "total": 0,
+        "correct": 0,
+        "incorrect": 0,
+        "precision": null,
+        "recall": 0.0,
+        "false_rejection": 0,
+        "tested": 319
+      }
+    },
+    "evaluation_basis": "retrospective_group_audit",
+    "evaluation_note": "Audit hồi cứu 319 mẫu từ run khác, tách domain/nội dung khỏi run phát triển. Tập này đã dùng để loại ứng viên kém; số liệu cuối chỉ là hồi cứu, không phải holdout độc lập. 0 lượt khớp nghĩa là chưa có precision."
+  },
+  {
+    "id": "CQF-D003",
+    "name": "Trang mặc định máy chủ Apache",
+    "label": "NO_QUALITY",
+    "terms": [
+      {
+        "feature": "text",
+        "op": "contains_all",
+        "value": [
+          "apache2",
+          "default welcome page",
+          "replace this file"
+        ]
+      },
+      {
+        "feature": "nodes",
+        "op": "<=",
+        "value": 150
+      },
+      {
+        "feature": "inputs",
+        "op": "<=",
+        "value": 0
+      }
+    ],
+    "purpose": "Nhận diện nội dung chào mặc định Apache bằng nhiều chuỗi đặc trưng.",
+    "condition": "HTML/DOM/Text đầy đủ, nhất quán; Tiêu đề và văn bản chứa đủ “apache2” + “default welcome page” + “replace this file”; Số DOM node <= 150; Số ô input/textarea/select <= 0",
+    "evaluation": {
+      "development": {
+        "total": 2,
+        "correct": 2,
+        "incorrect": 0,
+        "precision": 1.0,
+        "recall": 0.005249343832020997,
+        "false_rejection": 0,
+        "tested": 1006
+      },
+      "audit": {
+        "total": 0,
+        "correct": 0,
+        "incorrect": 0,
+        "precision": null,
+        "recall": 0.0,
+        "false_rejection": 0,
+        "tested": 319
+      }
+    },
+    "evaluation_basis": "retrospective_group_audit",
+    "evaluation_note": "Audit hồi cứu 319 mẫu từ run khác, tách domain/nội dung khỏi run phát triển. Tập này đã dùng để loại ứng viên kém; số liệu cuối chỉ là hồi cứu, không phải holdout độc lập. 0 lượt khớp nghĩa là chưa có precision."
+  },
+  {
+    "id": "CQF-D004",
+    "name": "Thông báo đang xây dựng ngắn",
+    "label": "NO_QUALITY",
+    "terms": [
+      {
+        "feature": "text",
+        "op": "contains_all",
+        "value": [
+          "under construction",
+          "please check back"
+        ]
+      },
+      {
+        "feature": "chars",
+        "op": "<=",
+        "value": 500
+      },
+      {
+        "feature": "inputs",
+        "op": "<=",
+        "value": 0
+      },
+      {
+        "feature": "links",
+        "op": "<=",
+        "value": 5
+      }
+    ],
+    "purpose": "Thông báo đang xây dựng kèm yêu cầu quay lại, nội dung ngắn và không có form.",
+    "condition": "HTML/DOM/Text đầy đủ, nhất quán; Tiêu đề và văn bản chứa đủ “under construction” + “please check back”; Ký tự hiển thị <= 500; Số ô input/textarea/select <= 0; Số liên kết <= 5",
+    "evaluation": {
+      "development": {
+        "total": 10,
+        "correct": 9,
+        "incorrect": 1,
+        "precision": 0.9,
+        "recall": 0.023622047244094488,
+        "false_rejection": 1,
+        "tested": 1006
+      },
+      "audit": {
+        "total": 0,
+        "correct": 0,
+        "incorrect": 0,
+        "precision": null,
+        "recall": 0.0,
+        "false_rejection": 0,
+        "tested": 319
+      }
+    },
+    "evaluation_basis": "retrospective_group_audit",
+    "evaluation_note": "Audit hồi cứu 319 mẫu từ run khác, tách domain/nội dung khỏi run phát triển. Tập này đã dùng để loại ứng viên kém; số liệu cuối chỉ là hồi cứu, không phải holdout độc lập. 0 lượt khớp nghĩa là chưa có precision."
+  },
+  {
+    "id": "CQF-D005",
+    "name": "Trang WordPress chỉ có bài mặc định",
+    "label": "NO_QUALITY",
+    "terms": [
+      {
+        "feature": "text",
+        "op": "contains_all",
+        "value": [
+          "hello world",
+          "this is your first post",
+          "edit or delete it"
+        ]
+      },
+      {
+        "feature": "chars",
+        "op": "<=",
+        "value": 700
+      },
+      {
+        "feature": "inputs",
+        "op": "<=",
+        "value": 0
+      }
+    ],
+    "purpose": "Bài chào WordPress nguyên bản trong trang ngắn, không tự loại mọi website WordPress.",
+    "condition": "HTML/DOM/Text đầy đủ, nhất quán; Tiêu đề và văn bản chứa đủ “hello world” + “this is your first post” + “edit or delete it”; Ký tự hiển thị <= 700; Số ô input/textarea/select <= 0",
+    "evaluation": {
+      "development": {
+        "total": 2,
+        "correct": 2,
+        "incorrect": 0,
+        "precision": 1.0,
+        "recall": 0.005249343832020997,
+        "false_rejection": 0,
+        "tested": 1006
+      },
+      "audit": {
+        "total": 2,
+        "correct": 2,
+        "incorrect": 0,
+        "precision": 1.0,
+        "recall": 0.017857142857142856,
+        "false_rejection": 0,
+        "tested": 319
+      }
+    },
+    "evaluation_basis": "retrospective_group_audit",
+    "evaluation_note": "Audit hồi cứu 319 mẫu từ run khác, tách domain/nội dung khỏi run phát triển. Tập này đã dùng để loại ứng viên kém; số liệu cuối chỉ là hồi cứu, không phải holdout độc lập. 0 lượt khớp nghĩa là chưa có precision."
+  },
+  {
+    "id": "CQF-D007",
+    "name": "App shell không chữ và không tương tác",
+    "label": "NO_QUALITY",
+    "terms": [
+      {
+        "feature": "chars",
+        "op": "<=",
+        "value": 0
+      },
+      {
+        "feature": "title_empty",
+        "op": "==",
+        "value": true
+      },
+      {
+        "feature": "inputs",
+        "op": "<=",
+        "value": 0
+      },
+      {
+        "feature": "images",
+        "op": "<=",
+        "value": 0
+      },
+      {
+        "feature": "screenshot_entropy",
+        "op": "<=",
+        "value": 2.2
+      },
+      {
+        "feature": "screenshot_uniform",
+        "op": "<=",
+        "value": 0.75
+      }
+    ],
+    "purpose": "App shell chỉ có nền màu: không text/title/input/ảnh trong DOM, screenshot có độ đa dạng thấp.",
+    "condition": "HTML/DOM/Text đầy đủ, nhất quán; Ký tự hiển thị <= 0; Tiêu đề rỗng == True; Số ô input/textarea/select <= 0; Số ảnh trong DOM <= 0; Entropy sáng ảnh 32×32 <= 2.2; Tỷ lệ mức sáng phổ biến nhất <= 0.75",
+    "evaluation": {
+      "development": {
+        "total": 2,
+        "correct": 2,
+        "incorrect": 0,
+        "precision": 1.0,
+        "recall": 0.005249343832020997,
+        "false_rejection": 0,
+        "tested": 1006
+      },
+      "audit": {
+        "total": 0,
+        "correct": 0,
+        "incorrect": 0,
+        "precision": null,
+        "recall": 0.0,
+        "false_rejection": 0,
+        "tested": 319
+      }
+    },
+    "evaluation_basis": "retrospective_group_audit",
+    "evaluation_note": "Audit hồi cứu 319 mẫu từ run khác, tách domain/nội dung khỏi run phát triển. Tập này đã dùng để loại ứng viên kém; số liệu cuối chỉ là hồi cứu, không phải holdout độc lập. 0 lượt khớp nghĩa là chưa có precision."
+  },
+  {
+    "id": "CQF-D008",
+    "name": "Màn hình có lựa chọn đăng nhập rõ ràng",
+    "label": "HAS_QUALITY",
+    "terms": [
+      {
+        "feature": "auth_actions",
+        "op": ">=",
+        "value": 2
+      },
+      {
+        "feature": "chars",
+        "op": "<=",
+        "value": 700
+      },
+      {
+        "feature": "inputs",
+        "op": "<=",
+        "value": 1
+      }
+    ],
+    "exclusions": [
+      [
+        {
+          "feature": "text",
+          "op": "contains_all",
+          "value": [
+            "sorry, you have been blocked",
+            "cloudflare ray id",
+            "why have i been blocked"
+          ]
+        },
+        {
+          "feature": "chars",
+          "op": "<=",
+          "value": 1800
+        },
+        {
+          "feature": "inputs",
+          "op": "<=",
+          "value": 0
+        },
+        {
+          "feature": "links",
+          "op": "<=",
+          "value": 3
+        }
+      ],
+      [
+        {
+          "feature": "text",
+          "op": "contains_all",
+          "value": [
+            "network performance measurement",
+            "anonymous connection timing",
+            "measure cdn and network performance"
+          ]
+        },
+        {
+          "feature": "chars",
+          "op": "<=",
+          "value": 500
+        },
+        {
+          "feature": "links",
+          "op": "<=",
+          "value": 0
+        },
+        {
+          "feature": "inputs",
+          "op": "<=",
+          "value": 0
+        }
+      ],
+      [
+        {
+          "feature": "text",
+          "op": "contains_all",
+          "value": [
+            "apache2",
+            "default welcome page",
+            "replace this file"
+          ]
+        },
+        {
+          "feature": "nodes",
+          "op": "<=",
+          "value": 150
+        },
+        {
+          "feature": "inputs",
+          "op": "<=",
+          "value": 0
+        }
+      ],
+      [
+        {
+          "feature": "text",
+          "op": "contains_all",
+          "value": [
+            "under construction",
+            "please check back"
+          ]
+        },
+        {
+          "feature": "chars",
+          "op": "<=",
+          "value": 500
+        },
+        {
+          "feature": "inputs",
+          "op": "<=",
+          "value": 0
+        },
+        {
+          "feature": "links",
+          "op": "<=",
+          "value": 5
+        }
+      ],
+      [
+        {
+          "feature": "text",
+          "op": "contains_all",
+          "value": [
+            "hello world",
+            "this is your first post",
+            "edit or delete it"
+          ]
+        },
+        {
+          "feature": "chars",
+          "op": "<=",
+          "value": 700
+        },
+        {
+          "feature": "inputs",
+          "op": "<=",
+          "value": 0
+        }
+      ],
+      [
+        {
+          "feature": "chars",
+          "op": "<=",
+          "value": 0
+        },
+        {
+          "feature": "title_empty",
+          "op": "==",
+          "value": true
+        },
+        {
+          "feature": "inputs",
+          "op": "<=",
+          "value": 0
+        },
+        {
+          "feature": "images",
+          "op": "<=",
+          "value": 0
+        },
+        {
+          "feature": "screenshot_entropy",
+          "op": "<=",
+          "value": 2.2
+        },
+        {
+          "feature": "screenshot_uniform",
+          "op": "<=",
+          "value": 0.75
+        }
+      ]
+    ],
+    "purpose": "Bảo vệ màn hình đăng nhập qua ít nhất hai lựa chọn, dù chưa có ô nhập.",
+    "condition": "HTML/DOM/Text đầy đủ, nhất quán; Số nút/liên kết có hành động đăng nhập >= 2; Ký tự hiển thị <= 700; Số ô input/textarea/select <= 1; không khớp các nhóm chẩn đoán NO_QUALITY CQF-D001, CQF-D002, CQF-D003, CQF-D004, CQF-D005, CQF-D007.",
+    "evaluation": {
+      "development": {
+        "total": 10,
+        "correct": 9,
+        "incorrect": 1,
+        "precision": 0.9,
+        "recall": 0.0144,
+        "false_rejection": 0,
+        "tested": 1006
+      },
+      "audit": {
+        "total": 2,
+        "correct": 2,
+        "incorrect": 0,
+        "precision": 1.0,
+        "recall": 0.00966183574879227,
+        "false_rejection": 0,
+        "tested": 319
+      }
+    },
+    "evaluation_basis": "retrospective_group_audit",
+    "evaluation_note": "Audit hồi cứu 319 mẫu từ run khác, tách domain/nội dung khỏi run phát triển. Tập này đã dùng để loại ứng viên kém; số liệu cuối chỉ là hồi cứu, không phải holdout độc lập. 0 lượt khớp nghĩa là chưa có precision."
+  },
+  {
+    "id": "CQF-D009",
+    "name": "Trang lỗi HTTP 403 thuần",
+    "label": "NO_QUALITY",
+    "priority": "blocking_no",
+    "purpose": "Loại capture chỉ hiển thị lỗi 403, dù màu sắc/bố cục làm rule HAS khớp.",
+    "terms": [
+      {
+        "feature": "http_forbidden_page",
+        "op": "==",
+        "value": true
+      }
+    ],
+    "condition": "HTTP navigation = 403 và toàn bộ visible text chuẩn hóa chỉ là “403 Forbidden” hoặc “403 - Forbidden”; HTML/DOM/Text đầy đủ và khớp.",
+    "exclusions": [],
+    "evidence": "40 capture cùng chữ ký trên các Run cũ; 25 nhãn MANUAL NO_QUALITY, 9 nhãn CQF NO_QUALITY và 6 nhãn CQF QUALITY chưa được xác nhận độc lập.",
+    "evaluation_basis": "retrospective_group_audit",
+    "evaluation_note": "Đối chiếu hồi cứu các run tới mốc 2026-11-23T14:30:06.485Z; không phải holdout độc lập; chỉ các nhãn MANUAL được xem riêng, không dùng nhãn CQF tự sinh làm ground truth.",
+    "evaluation": {
+      "development": {
+        "total": 40,
+        "correct": null,
+        "incorrect": null,
+        "precision": null,
+        "recall": null,
+        "false_rejection": null,
+        "tested": 13463,
+        "manual_no_support": 25,
+        "manual_has_counterexamples": 0
+      },
+      "audit": {
+        "total": 0,
+        "correct": null,
+        "incorrect": null,
+        "precision": null,
+        "recall": null,
+        "false_rejection": null,
+        "tested": 0
+      }
+    }
+  },
+  {
+    "id": "CQF-D010",
+    "name": "Trang technical domain HTTP lỗi",
+    "label": "NO_QUALITY",
+    "priority": "blocking_no",
+    "purpose": "Nhận diện trang thử nghiệm của hosting thay cho website đích.",
+    "terms": [
+      {
+        "feature": "technical_domain_page",
+        "op": "==",
+        "value": true
+      }
+    ],
+    "condition": "HTTP >=400, visible text ngắn <=1000 ký tự và chứa “technical domain”; HTML/DOM/Text đầy đủ và khớp.",
+    "exclusions": [],
+    "evidence": "3 capture trong Run cũ có nhãn MANUAL NO_QUALITY; gồm trang 428 technical domain.",
+    "evaluation_basis": "retrospective_group_audit",
+    "evaluation_note": "Đối chiếu hồi cứu các run tới mốc 2026-11-23T14:30:06.485Z; không phải holdout độc lập; chỉ các nhãn MANUAL được xem riêng, không dùng nhãn CQF tự sinh làm ground truth.",
+    "evaluation": {
+      "development": {
+        "total": 3,
+        "correct": null,
+        "incorrect": null,
+        "precision": null,
+        "recall": null,
+        "false_rejection": null,
+        "tested": 13463,
+        "manual_no_support": 3,
+        "manual_has_counterexamples": 0
+      },
+      "audit": {
+        "total": 0,
+        "correct": null,
+        "incorrect": null,
+        "precision": null,
+        "recall": null,
+        "false_rejection": null,
+        "tested": 0
+      }
+    }
+  },
+  {
+    "id": "CQF-D011",
+    "name": "Thông báo bảo trì không có nội dung website",
+    "label": "NO_QUALITY",
+    "priority": "blocking_no",
+    "purpose": "Loại trang chỉ báo website chưa sẵn sàng, kể cả khi có nút đăng nhập của template bảo trì.",
+    "terms": [
+      {
+        "feature": "maintenance_only_page",
+        "op": "==",
+        "value": true
+      }
+    ],
+    "condition": "Visible text <=350 ký tự, có “site will be available soon” và dấu hiệu maintenance/Wartungsmodus; HTML/DOM/Text đầy đủ và khớp.",
+    "exclusions": [],
+    "evidence": "8 capture cùng chữ ký trong Run cũ: 2 nhãn MANUAL NO_QUALITY và 6 nhãn CQF QUALITY cần đối chiếu; không dùng hostname.",
+    "evaluation_basis": "retrospective_group_audit",
+    "evaluation_note": "Đối chiếu hồi cứu các run tới mốc 2026-11-23T14:30:06.485Z; không phải holdout độc lập; chỉ các nhãn MANUAL được xem riêng, không dùng nhãn CQF tự sinh làm ground truth.",
+    "evaluation": {
+      "development": {
+        "total": 8,
+        "correct": null,
+        "incorrect": null,
+        "precision": null,
+        "recall": null,
+        "false_rejection": null,
+        "tested": 13463,
+        "manual_no_support": 2,
+        "manual_has_counterexamples": 0
+      },
+      "audit": {
+        "total": 0,
+        "correct": null,
+        "incorrect": null,
+        "precision": null,
+        "recall": null,
+        "false_rejection": null,
+        "tested": 0
+      }
+    }
+  }
+]

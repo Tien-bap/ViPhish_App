@@ -1,0 +1,24 @@
+{
+  "demo": true,
+  "synthetic_fixture": true,
+  "title": "Synthetic demo Sample 400001",
+  "url": "https://trusted-safe-001.example.test/demo/sample-400001",
+  "visible_text": "ViPhish synthetic demonstration. Source: Trusted Safe. Sample ID: 400001. This content was generated locally and is not a live website.",
+  "body": {
+    "tag": "main",
+    "children": [
+      {
+        "tag": "div",
+        "text": "SYNTHETIC DEMO — NOT A LIVE SITE"
+      },
+      {
+        "tag": "h1",
+        "text": "Synthetic demo Sample 400001"
+      },
+      {
+        "tag": "p",
+        "text": "ViPhish synthetic demonstration. Source: Trusted Safe. Sample ID: 400001. This content was generated locally and is not a live website."
+      }
+    ]
+  }
+}

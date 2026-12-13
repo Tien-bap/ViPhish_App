@@ -1,0 +1,27 @@
+# Runtime and local environments
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.manager/
+.env
+.env.*
+**/secrets/
+
+# Demo seed included in this repository; ignore local operational data.
+/data/*
+!/data/
+!/data/viphish.db
+!/data/web_collection/
+/data/web_collection/*
+!/data/web_collection/captures/
+/data/web_collection/captures/*
+!/data/web_collection/captures/demo/
+
+# SQLite sidecars and local databases
+*.db-wal
+*.db-shm
+*.sqlite-wal
+*.sqlite-shm

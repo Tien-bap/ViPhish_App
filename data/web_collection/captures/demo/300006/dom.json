@@ -1,0 +1,24 @@
+{
+  "demo": true,
+  "synthetic_fixture": true,
+  "title": "Synthetic demo Sample 300006",
+  "url": "https://blacklist-006.example.test/demo/sample-300006",
+  "visible_text": "ViPhish synthetic demonstration. Source: Blacklist. Sample ID: 300006. This content was generated locally and is not a live website.",
+  "body": {
+    "tag": "main",
+    "children": [
+      {
+        "tag": "div",
+        "text": "SYNTHETIC DEMO — NOT A LIVE SITE"
+      },
+      {
+        "tag": "h1",
+        "text": "Synthetic demo Sample 300006"
+      },
+      {
+        "tag": "p",
+        "text": "ViPhish synthetic demonstration. Source: Blacklist. Sample ID: 300006. This content was generated locally and is not a live website."
+      }
+    ]
+  }
+}

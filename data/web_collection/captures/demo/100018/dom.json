@@ -1,0 +1,24 @@
+{
+  "demo": true,
+  "synthetic_fixture": true,
+  "title": "Synthetic demo Sample 100018",
+  "url": "https://urlscan-018.example.test/demo/sample-100018",
+  "visible_text": "ViPhish synthetic demonstration. Source: URLScan. Sample ID: 100018. This content was generated locally and is not a live website.",
+  "body": {
+    "tag": "main",
+    "children": [
+      {
+        "tag": "div",
+        "text": "SYNTHETIC DEMO — NOT A LIVE SITE"
+      },
+      {
+        "tag": "h1",
+        "text": "Synthetic demo Sample 100018"
+      },
+      {
+        "tag": "p",
+        "text": "ViPhish synthetic demonstration. Source: URLScan. Sample ID: 100018. This content was generated locally and is not a live website."
+      }
+    ]
+  }
+}

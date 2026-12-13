@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'self'">
+  <meta name="referrer" content="no-referrer"><title>ViPhish App</title><link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="/style.css"><script defer src="/app.js"></script>
+</head>
+<body>
+<main class="shell">
+ <header class="topbar">
+  <a class="brand top-brand" href="/?page=overview"><span class="brand-mark">V</span><span><b>ViPhish</b><small>APP</small></span></a>
+  <details class="nav-dropdown top-nav-dropdown">
+   <summary><span>Chức năng</span></summary>
+   <nav id="nav" class="nav-menu-items" aria-label="Điều hướng chính">
+    <button class="nav-item" data-page="overview">◫ <span>Bảng điều khiển</span></button>
+    <button class="nav-item" data-page="collection">⇩ <span>Thu thập</span></button>
+    <button class="nav-item" data-page="review">▤ <span>Đánh giá dữ liệu</span></button>
+    <button class="nav-item" data-page="ml-training">◉ <span>Dữ liệu huấn luyện ML</span></button>
+   </nav>
+  </details>
+  <div class="crumb">ViPhish App <i>/</i> <b id="crumb">Bảng điều khiển</b></div>
+  <div class="top-right"><button class="btn danger" id="app-stop">■ Dừng App</button></div>
+ </header>
+ <div class="content" id="content"><section class="loading">Đang tải…</section></div>
+</main>
+<dialog id="detail"><div class="dialog-head"><div><span class="eyebrow">CHI TIẾT MẪU</span><h2 id="d-title">Chi tiết mẫu</h2></div><button class="icon-btn" id="d-close" aria-label="Đóng">×</button></div><div id="d-body"></div></dialog>
+<dialog id="urlscan-key-dialog" class="urlscan-key-dialog" aria-labelledby="urlscan-key-title"><div class="dialog-head"><div><h2 id="urlscan-key-title">Cấu hình URLScan API Key</h2></div><button class="icon-btn" type="button" data-urlscan-key-close aria-label="Đóng">×</button></div><p id="urlscan-key-status" class="urlscan-key-status" role="status">Trạng thái: URLScan API Key: Không rõ</p><form id="urlscan-key-form"><label for="urlscan-key-input">URLScan API Key</label><input id="urlscan-key-input" name="api_key" type="password" autocomplete="new-password" placeholder="Nhập URLScan API Key mới" required maxlength="512"><div class="urlscan-key-actions"><button type="submit" class="btn primary">Lưu URLScan API Key</button><button type="button" class="btn danger" data-urlscan-key-clear>Xóa URLScan API Key</button></div><p id="urlscan-key-feedback" class="urlscan-key-feedback" role="status" aria-live="polite"></p></form></dialog>
+<dialog id="ml-training-confirm" class="ml-training-confirm"><div class="dialog-head"><div><span class="eyebrow">STAGE D</span><h2>Loại mẫu khỏi ML</h2></div><button class="icon-btn" type="button" data-ml-training-cancel aria-label="Đóng">×</button></div><p>Bạn có chắc muốn loại mẫu này khỏi dữ liệu huấn luyện ML?</p><p>Mẫu sẽ được chuyển từ INCLUDE sang PENDING và vẫn được giữ nguyên trong collection gốc.</p><div class="ml-training-confirm-actions"><button type="button" class="btn secondary" data-ml-training-cancel>Hủy</button><button type="button" id="ml-training-confirm-action" data-ml-training-confirm-action class="btn danger">Xác nhận loại</button></div></dialog>
+<div id="toast" role="status" class="toast"></div>
+</body></html>
