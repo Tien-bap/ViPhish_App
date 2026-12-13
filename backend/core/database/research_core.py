@@ -949,4 +949,3 @@ class CollectionCoordinator:
                 if fd is not None:
                     fcntl.flock(fd, fcntl.LOCK_UN)
                     os.close(fd)
-
