@@ -55,7 +55,7 @@ gh auth setup-git
 Không đưa token hoặc thông tin đăng nhập vào URL, README hay file được Git theo dõi. Clone nhánh làm việc `develop`:
 
 ```bash
-git clone --branch develop https://github.com/Tien-bap/ViPhish.git
+git clone --branch develop https://github.com/Tien-bap/ViPhish_App.git
 cd ViPhish
 ```
 
