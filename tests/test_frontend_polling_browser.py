@@ -85,6 +85,17 @@ class TaskEventsBrowserTest(unittest.TestCase):
         task = {
             'id': 'mock-task', 'kind': 'Mock', 'status': 'RUNNING',
             'started_at': '2026-11-20T00:00:00Z', 'config_json': '{}', 'log': 'initial log',
+            'statistics': {'discovery': {'provider':'urlscan','requests':2,
+                'urlscan_requests':2,'request_budget':10,'total_urls':5,'valid_urls':4,
+                'unique_urls':3,'duplicate_urls':1,'rejected_urls':1,'selected_urls':3},
+                'live_check': {'checked_urls':3,'live_urls':2,'dead_urls':0,
+                    'timeout_urls':1,'unknown_urls':0,'accepted_urls':2},
+                'capture': {'capture_target':2,'processed':1,'samples':1,
+                    'sample_errors':0,'partial':0,'failed':0,'timeout':0,
+                    'unique_sample_urls':1,'artifact_counts':{'html':1,'dom':1,'text':1,'screenshot':0},
+                    'errors_by_status':{},'errors_by_code':{}},
+                'timestamps': {'source_scan_start':None,'source_scan_end':None,
+                    'capture_start':None,'capture_end':None}},
             'progress': {'collection': {'request_budget': 10, 'requests_completed': 0},
                          'stages': {'http': {'accepted': 5, 'completed': 0},
                                     'capture': {'accepted': 5, 'completed': 0}},
@@ -119,11 +130,9 @@ class TaskEventsBrowserTest(unittest.TestCase):
                 nonlocal history_snapshots
                 history_snapshots += 1
                 items=[] if history_snapshots==1 else [{
-                    'run_id':'pipeline-mock','pipeline_id':'pipeline-mock','source':'urlscan.io',
-                    'collection_source':'urlscan','status':'CYCLE_COMPLETED',
+                    'id':49,'name':'Collection-49','collection_type':'URLScan','status':None,
                     'started_at':'2026-11-20T00:00:00Z','finished_at':'2026-11-20T00:00:05Z',
-                    'request_count':1,'request_budget':10,'discovered_urls':5,'captures':0,
-                    'artifact_counts':{},
+                    'sample_count':0,'error_count':0,'unique_normalized_url_count':0,
                 }]
                 route.fulfill(status=200, content_type='application/json',
                               body=json.dumps({'items': items, 'total': len(items), 'page': 1, 'page_size': 5}))
@@ -132,14 +141,15 @@ class TaskEventsBrowserTest(unittest.TestCase):
             page.route('**/api/data-center/runs**', runs)
             page.add_init_script("""
               window.__mockSources=[];
+              const statistics={discovery:{provider:'urlscan',requests:2,urlscan_requests:2,request_budget:10,total_urls:5,valid_urls:4,unique_urls:3,duplicate_urls:1,rejected_urls:1,selected_urls:3},live_check:{checked_urls:3,live_urls:2,dead_urls:0,timeout_urls:1,unknown_urls:0,accepted_urls:2},capture:{capture_target:2,processed:1,samples:1,sample_errors:0,partial:0,failed:0,timeout:0,unique_sample_urls:1,artifact_counts:{html:1,dom:1,text:1,screenshot:0},errors_by_status:{},errors_by_code:{}},timestamps:{source_scan_start:null,source_scan_end:null,capture_start:null,capture_end:null}};
               class MockEventSource extends EventTarget {
                 constructor(url){
                   super();this.url=url;this.closed=false;window.__mockSources.push(this);
                   const update=(count,status='RUNNING')=>{
-                    const value={id:'mock-task',kind:'Mock',status,started_at:'2026-11-20T00:00:00Z',finished_at:status==='RUNNING'?null:'2026-11-20T00:00:05Z',config_json:'{}',log:`log ${count}`,progress:{cycle_id:'pipeline-mock',collection:{request_budget:10,requests_completed:count},stages:{http:{accepted:5,completed:count},capture:{accepted:5,completed:count}},storage:{total:5,completed:count,artifact_counts:{},bytes:0},capture_statuses:{}}};
+                    const value={id:'mock-task',kind:'Mock',status,started_at:'2026-11-20T00:00:00Z',finished_at:status==='RUNNING'?null:'2026-11-20T00:00:05Z',config_json:'{}',log:`log ${count}`,statistics,progress:{cycle_id:'pipeline-mock',collection:{request_budget:10,requests_completed:count},stages:{http:{accepted:5,completed:count},capture:{accepted:5,completed:count}},storage:{total:5,completed:count,artifact_counts:{},bytes:0},capture_statuses:{}}};
                     this.dispatchEvent(new MessageEvent('task',{data:JSON.stringify(value)}));
                   };
-                  setTimeout(()=>update(1),200);setTimeout(()=>update(2),450);setTimeout(()=>update(3,'COMPLETED'),700);
+                  setTimeout(()=>update(1),1000);setTimeout(()=>update(2),1500);setTimeout(()=>update(3,'COMPLETED'),2000);
                 }
                 close(){this.closed=true;}
               }
@@ -150,11 +160,23 @@ class TaskEventsBrowserTest(unittest.TestCase):
                 page.wait_for_selector('#launch')
                 page.evaluate("window.__launchForm=document.querySelector('#launch')")
                 page.locator('[name=request_budget]').fill('43')
+                page.locator('.task-card[data-task-id="mock-task"] .task-collection-statistics summary').click()
+                task_statistics=page.locator('.task-card[data-task-id="mock-task"] .task-collection-statistics').inner_text()
+                self.assertIn('Tổng URL phát hiện\n5',task_statistics)
+                self.assertIn('API Requests\n2',task_statistics)
+                self.assertIn('Capture Target\n2',task_statistics)
                 page.locator('[name=max_urls]').focus()
-                page.wait_for_timeout(1000)
-                page.locator('[data-collection-run="pipeline-mock"]').wait_for()
+                page.wait_for_timeout(2300)
+                page.locator('[data-collection-run="49"]').wait_for()
                 self.assertEqual(page.locator('.task-card[data-task-id="mock-task"]').count(),0)
-                self.assertEqual(page.locator('[data-collection-run="pipeline-mock"] .task-actions .badge').inner_text(),'Hoàn thành')
+                self.assertEqual(page.locator('[data-collection-run="49"] .run-summary-grid > div').first.inner_text(),
+                                 'Trạng thái Collection\nThành công')
+                history_rows=page.locator('[data-collection-run="49"] .run-summary-grid > div').all_inner_texts()
+                self.assertEqual(len(history_rows),6)
+                self.assertTrue(history_rows[1].startswith('Bắt đầu\n'))
+                self.assertTrue(history_rows[2].startswith('Kết thúc\n'))
+                self.assertEqual(history_rows[3:],[
+                    'Số mẫu thành công\n0','Số mẫu lỗi\n0','URL chuẩn hóa duy nhất\n0'])
                 self.assertEqual(history_snapshots,2,'History được làm mới khi task chuyển sang terminal')
                 self.assertEqual(len(api_requests), 1, 'Chỉ truy vấn task một lần khi mở trang')
                 self.assertEqual(page.locator('#launch').evaluate('(form)=>form===window.__launchForm'), True)
@@ -236,6 +258,89 @@ class TaskEventsBrowserTest(unittest.TestCase):
                 page.locator('#launch').wait_for()
                 page.wait_for_timeout(250)
                 self.assertEqual(len(requests),2,'Mở lại trang gửi đúng một GET')
+                self.assertEqual(errors,[])
+            finally:
+                browser.close()
+
+    def test_collection_statistics_compact_layout_is_responsive_and_updates_in_place(self):
+        stats={'discovery':{'provider':'urlscan','requests':2,'urlscan_requests':2,
+                'request_budget':10,'requests_succeeded':2,'requests_failed':0,
+                'requests_unknown':0,'total_urls':5,'valid_urls':4,'unique_urls':3,
+                'duplicate_urls':1,'rejected_urls':1,'selected_urls':3},
+            'live_check':{'checked_urls':3,'live_urls':2,'dead_urls':0,'timeout_urls':1,
+                'unknown_urls':0,'accepted_urls':2},
+            'capture':{'capture_target':2,'processed':2,'samples':2,'sample_errors':0,
+                'partial':0,'failed':0,'timeout':0,'unique_sample_urls':2,
+                'artifact_counts':{'html':2,'dom':2,'text':1,'screenshot':0},
+                'errors_by_status':{},'errors_by_code':{}},
+            'timestamps':{'source_scan_start':'2026-11-20T00:00:00Z',
+                'source_scan_end':'2026-11-20T00:01:00Z','capture_start':'2026-11-20T00:02:00Z',
+                'capture_end':'2026-11-20T00:03:00Z'}}
+        task={'id':'compact-task','kind':'URLScan','collection_name':'Compact monitoring',
+              'status':'RUNNING','started_at':'2026-11-20T00:00:00Z',
+              'config_json':'{"source":"urlscan"}','statistics':stats,
+              'progress':{'cycle_id':'101','collection':{'source':'urlscan'},'statistics':stats}}
+        run={'id':101,'collection_id':101,'name':'Compact history','collection_type':'URLScan',
+             'status':None,'started_at':'2026-11-20T00:00:00Z','finished_at':'2026-11-20T00:03:00Z',
+             'sample_count':2,'error_count':0,'unique_normalized_url_count':2,'statistics':stats}
+        errors=[]
+        with sync_playwright() as playwright:
+            browser=playwright.chromium.launch(headless=True,executable_path=shutil.which('chromium'),
+                args=['--no-sandbox','--disable-dev-shm-usage'])
+            page=browser.new_page(viewport={'width':1366,'height':900})
+            page.on('pageerror',lambda error:errors.append(str(error)))
+            page.route('**/api/tasks**',lambda route:route.fulfill(status=200,content_type='application/json',
+                body=json.dumps({'items':[task]})))
+            page.route('**/api/data-center/runs**',lambda route:route.fulfill(status=200,
+                content_type='application/json',body=json.dumps({'items':[run],'total':1,'page':1,'page_size':5})))
+            page.route('**/api/data-center/run/**',lambda route:route.fulfill(status=200,
+                content_type='application/json',body=json.dumps(run)))
+            page.add_init_script("""
+              window.__mockSources=[];
+              class MockEventSource extends EventTarget {
+                constructor(url){super();this.url=url;this.closed=false;window.__mockSources.push(this)}
+                close(){this.closed=true}
+              }
+              window.EventSource=MockEventSource;
+            """)
+            try:
+                page.goto(f'{BASE_URL}/?page=collection',wait_until='domcontentloaded')
+                page.locator('.task-collection-statistics .collection-history-stages').wait_for()
+                page.locator('#collection-history-list .collection-run-card').wait_for()
+                self.assertEqual(page.locator('[data-collection-run-details="101"]').count(),1)
+                self.assertEqual(page.locator('[data-open-review-run="101"]').count(),1)
+
+                def columns(selector):
+                    return page.locator(selector).evaluate("el=>new Set([...el.children].map(child=>Math.round(child.getBoundingClientRect().left))).size")
+
+                checks=[(1366,3,6),(900,2,3),(390,1,2)]
+                for width,stage_columns,summary_columns in checks:
+                    page.set_viewport_size({'width':width,'height':900})
+                    page.wait_for_timeout(30)
+                    self.assertEqual(columns('.collection-run-card .collection-history-stages'),stage_columns)
+                    self.assertEqual(columns('.task-collection-statistics .collection-history-stages'),stage_columns)
+                    self.assertEqual(columns('.collection-run-card .run-summary-grid'),summary_columns)
+                    self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'),width)
+
+                page.set_viewport_size({'width':1366,'height':900})
+                history_groups=page.locator('.collection-run-card .collection-history-stages')
+                self.assertEqual(history_groups.evaluate('el=>getComputedStyle(el).alignItems'),'start')
+                page.locator('[data-collection-run-details="101"]').click()
+                page.locator('#collection-run-dialog [data-run-detail-body]').get_by_text('Tổng URL phát hiện').wait_for()
+                self.assertIn('API Requests',page.locator('#collection-run-dialog').inner_text())
+                page.locator('[data-run-detail-close]').click()
+                self.assertFalse(page.locator('#collection-run-dialog').evaluate('el=>el.open'))
+
+                initial_height=page.locator('.task-card[data-task-id="compact-task"] .task-collection-statistics').evaluate('el=>el.getBoundingClientRect().height')
+                updated_stats={**stats,'discovery':{**stats['discovery'],'requests':999,'total_urls':999}}
+                update={'id':'compact-task','kind':'URLScan','collection_name':'Compact monitoring',
+                        'status':'RUNNING','started_at':'2026-11-20T00:00:00Z',
+                        'config_json':'{"source":"urlscan"}','statistics':updated_stats,
+                        'progress':{'cycle_id':'101','collection':{'source':'urlscan'},'statistics':updated_stats}}
+                page.evaluate("value=>window.__mockSources[0].dispatchEvent(new MessageEvent('task',{data:JSON.stringify(value)}))",update)
+                page.locator('.task-card[data-task-id="compact-task"]').get_by_text('999',exact=True).first.wait_for()
+                updated_height=page.locator('.task-card[data-task-id="compact-task"] .task-collection-statistics').evaluate('el=>el.getBoundingClientRect().height')
+                self.assertAlmostEqual(initial_height,updated_height,delta=1)
                 self.assertEqual(errors,[])
             finally:
                 browser.close()
@@ -617,11 +722,9 @@ class TaskEventsBrowserTest(unittest.TestCase):
 
             def runs(route):
                 history_snapshots.append(len(history_snapshots)+1)
-                status='RUNNING' if len(history_snapshots)==1 else 'CYCLE_INTERRUPTED'
-                run={'run_id':'pipeline-pause','pipeline_id':'pipeline-pause','source':'urlscan.io',
-                     'collection_source':'urlscan','status':status,'started_at':'2026-11-20T00:00:00Z',
-                     'finished_at':None,'request_count':1,'request_budget':5,'discovered_urls':1,'captures':0,
-                     'artifact_counts':{}}
+                run={'id':74,'name':'Collection-74','collection_type':'URLScan','status':None,
+                     'started_at':'2026-11-20T00:00:00Z','finished_at':'2026-11-20T00:00:05Z',
+                     'sample_count':0,'error_count':0,'unique_normalized_url_count':0}
                 route.fulfill(status=200,content_type='application/json',body=json.dumps(
                     {'items':[run],'total':1,'page':1,'page_size':5}))
 
@@ -637,12 +740,13 @@ class TaskEventsBrowserTest(unittest.TestCase):
             """)
             try:
                 page.goto(f'{BASE_URL}/?page=collection',wait_until='domcontentloaded')
-                status_badge=page.locator('[data-collection-run="pipeline-pause"] .task-actions .badge:not(.collection-source-badge)')
+                status_badge=page.locator('[data-collection-run="74"] .run-summary-grid > div').first
                 status_badge.wait_for()
-                self.assertEqual(status_badge.inner_text(),'Đang chạy')
+                self.assertEqual(status_badge.inner_text(),'Trạng thái Collection\nThành công')
                 page.evaluate("window.mockStream.emit({id:'mock-pause',kind:'Mock',status:'PAUSED',started_at:'2026-11-20T00:00:00Z',config_json:'{}',log:'',progress:{cycle_id:'pipeline-pause',collection:{request_budget:5,requests_completed:1}}})")
                 page.locator('.task-card[data-task-id="mock-pause"] .badge').get_by_text('Đã tạm dừng').wait_for()
-                page.get_by_text('Bị gián đoạn',exact=True).wait_for(timeout=2500)
+                page.get_by_text('Thành công',exact=True).wait_for(timeout=2500)
+                self.assertEqual(page.get_by_text('Bị gián đoạn',exact=True).count(),0)
                 self.assertEqual(len(history_snapshots),2,'History phải được tải lại sau thay đổi trạng thái task')
                 self.assertEqual(page_errors,[])
             finally:
@@ -717,11 +821,7 @@ class TaskEventsBrowserTest(unittest.TestCase):
                 page.locator('.task-card[data-task-id="mock-control"]').wait_for(state='detached')
                 history=page.locator('[data-collection-run="pipeline-mock"]')
                 history.wait_for()
-                history.locator('[data-collection-run-details]').click()
-                dialog=page.locator('#collection-run-dialog')
-                dialog.locator('.run-task-log summary').click()
-                dialog.get_by_role('button',name='Tiếp tục thu thập').wait_for()
-                dialog.get_by_role('button',name='Tiếp tục thu thập').click()
+                history.locator('[data-task-action="resume"]').click()
                 page.locator('.task-card[data-task-id="mock-control"] .badge').get_by_text('Đang chạy').wait_for()
                 self.assertEqual(submitted,['pause','resume','stop','resume'])
                 self.assertEqual(errors,[])
@@ -752,11 +852,7 @@ class TaskEventsBrowserTest(unittest.TestCase):
             try:
                 page.goto(f'{BASE_URL}/?page=collection',wait_until='domcontentloaded')
                 history=page.locator('[data-collection-run="pipeline-old"]')
-                history.locator('[data-collection-run-details]').click()
-                dialog=page.locator('#collection-run-dialog')
-                dialog.locator('.run-task-log summary').click()
-                dialog.get_by_role('button',name='Tiếp tục thu thập').wait_for(timeout=2000)
-                dialog.get_by_role('button',name='Tiếp tục thu thập').click()
+                history.locator('[data-task-action="resume"]').click()
                 page.locator('.task-card[data-task-id="old-interrupted"] .badge').get_by_text('Đang chạy').wait_for()
             finally:
                 browser.close()

@@ -46,12 +46,19 @@ class ResearchCoreTests(unittest.TestCase):
             **extra,
         )
 
+    def finish_seed_collections(self):
+        # Keep unrelated fixture rows terminal when a test exercises new-run gating.
+        for collection_id in (self.collection1, self.collection2):
+            if self.db.collection_detail(collection_id)["finished_at"] is None:
+                self.db.finish_collection(collection_id, finished_at=NOW)
+
     def test_one_type_can_have_many_collections(self):
         result = self.db.list_collections()
         self.assertEqual(result["total"], 2)
         self.assertEqual({row["collection_type"] for row in result["items"]}, {"URLScan"})
 
     def test_non_f0_collection_type_can_have_multiple_collections(self):
+        self.finish_seed_collections()
         coordinator = CollectionCoordinator(self.db, self.root / "run.lock")
         one = coordinator.start("URLScan", "first")
         coordinator.finish(one)
@@ -60,6 +67,7 @@ class ResearchCoreTests(unittest.TestCase):
         self.assertNotEqual(one, two)
 
     def test_f0_is_one_fixed_collection_with_no_resume_or_append(self):
+        self.finish_seed_collections()
         coordinator = CollectionCoordinator(self.db, self.root / "f0.lock")
         with self.assertRaisesRegex(ValueError, "fixed historical"):
             coordinator.start("F0", "blocked")
@@ -230,6 +238,7 @@ class ResearchCoreTests(unittest.TestCase):
         self.assertEqual(detail["finished_at"], "2026-12-11T01:00:00Z")
 
     def test_only_one_collection_can_run_across_coordinators(self):
+        self.finish_seed_collections()
         first = CollectionCoordinator(self.db, self.root / "process.lock")
         second = CollectionCoordinator(self.db, self.root / "process.lock")
         first.start("URLScan", "active")
@@ -291,6 +300,7 @@ class ResearchCoreTests(unittest.TestCase):
         self.assertEqual(self.db.list_samples(self.collection1)["total"], 2)
 
     def test_sample_error_does_not_mark_url_successful(self):
+        self.finish_seed_collections()
         coordinator = CollectionCoordinator(self.db, self.root / "run.lock")
         collection_id = coordinator.start("URLScan", "retry")
         self.assertTrue(coordinator.reserve_original_url(collection_id, "https://retry.test/"))
@@ -306,6 +316,7 @@ class ResearchCoreTests(unittest.TestCase):
         coordinator.finish(collection_id)
 
     def test_successful_sample_is_added_to_runtime_dedup_set(self):
+        self.finish_seed_collections()
         coordinator = CollectionCoordinator(self.db, self.root / "run.lock")
         collection_id = coordinator.start("URLScan", "success dedup")
         original = "https://dedup.test/"
@@ -319,6 +330,7 @@ class ResearchCoreTests(unittest.TestCase):
         coordinator.finish(collection_id)
 
     def test_in_progress_url_reservation_is_thread_safe(self):
+        self.finish_seed_collections()
         coordinator = CollectionCoordinator(self.db, self.root / "run.lock")
         collection_id = coordinator.start("URLScan", "race")
         barrier = threading.Barrier(3)
@@ -525,11 +537,14 @@ class ResearchCoreTests(unittest.TestCase):
         self.db.set_label(sample_id, "C", "OTHER")
         self.assertEqual(set(self.db.labels_for_sample(sample_id)), {"A", "B", "C"})
 
-    def test_completed_collection_is_not_made_active_by_null_finished_time_elsewhere(self):
-        # Runtime state is coordinator RAM only; this database row does not
-        # participate in startup task recovery.
+    def test_unfinished_collection_blocks_new_collection_until_resolved(self):
+        self.finish_seed_collections()
         pending = self.db.create_collection("URLScan", "unclosed row", started_at=NOW)
         coordinator = CollectionCoordinator(self.db, self.root / "runtime.lock")
+        with self.assertRaisesRegex(RuntimeError, "unfinished Collection"):
+            coordinator.start("URLScan", "blocked run")
+        self.assertIsNone(coordinator.active_collection_id)
+        self.db.finish_collection(pending, finished_at=NOW)
         active = coordinator.start("URLScan", "new run")
         self.assertNotEqual(active, pending)
         coordinator.finish(active)

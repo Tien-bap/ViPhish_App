@@ -229,23 +229,29 @@ async def run(payload: dict) -> None:
                       timezone_id="Asia/Ho_Chi_Minh", device_scale_factor=1)
     live_config = json.loads((Path(__file__).parent.parent / "live_check" / "config.json")
                              .read_text(encoding="utf-8"))
-    live_store = LiveCheckStore(payload["task_id"], payload["candidates"], live_config)
-    from backend.modules.collection.live_check.runner import run_cycle as run_live_check
-    live_summary = await run_live_check(
-        live_store,
-        payload["task_id"],
-        progress_factory=lambda state, interval: CoreLiveProgress(payload["task_id"], state, interval),
-    )
-    if live_summary.get("interrupted"):
-        return
-    live_counts = dict(live_store.state["counts"])
-    candidates = [candidate for candidate in payload["candidates"]
-                  if candidate.get("capture_url")]
-    emit({"type": "live_check_finished", "task_id": payload["task_id"],
-          "selected": live_store.state["selected"],
-          "completed": live_store.state["completed"], "counts": live_counts,
-          "capture_selected": len(candidates),
-          "live_urls": [candidate["original_url"] for candidate in candidates]})
+    if payload.get("phase") == "CAPTURE":
+        candidates = payload["candidates"]
+    else:
+        live_store = LiveCheckStore(payload["task_id"], payload["candidates"], live_config)
+        from backend.modules.collection.live_check.runner import run_cycle as run_live_check
+        live_summary = await run_live_check(
+            live_store,
+            payload["task_id"],
+            progress_factory=lambda state, interval: CoreLiveProgress(payload["task_id"], state, interval),
+        )
+        if live_summary.get("interrupted"):
+            return
+        live_counts = dict(live_store.state["counts"])
+        candidates = [candidate for candidate in payload["candidates"]
+                      if candidate.get("capture_url")]
+        emit({"type": "live_check_finished", "task_id": payload["task_id"],
+              "selected": live_store.state["selected"],
+              "completed": live_store.state["completed"], "counts": live_counts,
+              "capture_selected": len(candidates),
+              "live_urls": [candidate["original_url"] for candidate in candidates],
+              "capture_urls": [{"original_url": candidate["original_url"],
+                                "capture_url": candidate.get("capture_url", candidate["original_url"])}
+                               for candidate in candidates]})
     store = CoreCaptureStore(payload["task_id"], payload["collection_id"], candidates,
                              config, trusted_safe=trusted_safe)
     parent_pid = payload.get("parent_pid")

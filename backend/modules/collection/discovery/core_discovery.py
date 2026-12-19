@@ -7,6 +7,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import tempfile
 
 from backend.core.urls import canonical_http_url
 from backend.modules.collection.live_check.target import UnsafeTarget
@@ -15,6 +16,7 @@ from backend.modules.collection.live_check.target import UnsafeTarget
 MAX_DISCOVERED_CANDIDATES = 100_000
 MAX_METADATA_BYTES = 1024
 MAX_DISCOVERY_IPC_BYTES = 120 * 1024 * 1024
+MAX_URLSCAN_STATE_BYTES = 8 * 1024 * 1024
 
 
 def _stamp(value):
@@ -36,6 +38,57 @@ def _task_candidate(original_url, metadata=None, *, normalized_url=None):
                    "metadata_sha256": hashlib.sha256(encoded.encode("utf-8")).hexdigest()}
     return {"original_url": original_url, "normalized_url": normalized,
             "hostname": hostname, "metadata": payload}
+
+
+def _request_statistics(attempts):
+    succeeded = failed = unknown = 0
+    for attempt in attempts if isinstance(attempts, list) else ():
+        if not isinstance(attempt, dict):
+            continue
+        status = attempt.get("status")
+        if status == 200:
+            succeeded += 1
+        elif type(status) is int:
+            failed += 1
+        elif status in ("reserved", "error"):
+            unknown += 1
+    return {"requests_succeeded": succeeded, "requests_failed": failed,
+            "requests_unknown": unknown}
+
+
+def _source_metrics(records):
+    total = valid = 0
+    normalized_urls = set()
+    scan_times = []
+    for record in records:
+        total += 1
+        if not isinstance(record, dict):
+            continue
+        metadata = record.get("metadata")
+        stamp = metadata.get("scan_time") if isinstance(metadata, dict) else None
+        if isinstance(stamp, str) and stamp:
+            try:
+                parsed = datetime.fromisoformat(stamp.replace("Z", "+00:00"))
+                if parsed.tzinfo is not None:
+                    scan_times.append((parsed.astimezone(timezone.utc), stamp))
+            except ValueError:
+                pass
+        try:
+            candidate = _task_candidate(record.get("original_url"), metadata)
+        except (UnsafeTarget, ValueError, TypeError):
+            candidate = None
+        if candidate is None:
+            continue
+        valid += 1
+        normalized_urls.add(candidate["normalized_url"])
+    result = {"total_urls": total, "valid_urls": valid,
+              "unique_urls": len(normalized_urls),
+              "duplicate_urls": max(0, valid - len(normalized_urls)),
+              "rejected_urls": max(0, total - valid)}
+    if scan_times:
+        result["source_scan_start"] = min(scan_times, key=lambda item: item[0])[1]
+        result["source_scan_end"] = max(scan_times, key=lambda item: item[0])[1]
+    return result
 
 
 def _deduplicate(candidates, limit, *, byte_limit=MAX_DISCOVERY_IPC_BYTES):
@@ -121,7 +174,171 @@ def _deduplicate(candidates, limit, *, byte_limit=MAX_DISCOVERY_IPC_BYTES):
     return result, rejected, truncated
 
 
-def _urlscan(payload, key):
+def _atomic_checkpoint(path: Path, data: bytes) -> None:
+    if path.parent.is_symlink():
+        raise ValueError("URLScan checkpoint directory cannot be a symlink")
+    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    fd, temporary = tempfile.mkstemp(prefix=".urlscan.", suffix=".tmp", dir=path.parent)
+    try:
+        os.fchmod(fd, 0o600)
+        with os.fdopen(fd, "wb") as stream:
+            stream.write(data)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temporary, path)
+        directory_fd = os.open(path.parent, os.O_RDONLY)
+        try:
+            os.fsync(directory_fd)
+        finally:
+            os.close(directory_fd)
+    except BaseException:
+        try:
+            os.close(fd)
+        except OSError:
+            pass
+        Path(temporary).unlink(missing_ok=True)
+        raise
+
+
+def _load_urlscan_checkpoint(directory: Path, query: str, budget: int,
+                             page_size: int) -> tuple[dict, list[dict]]:
+    if directory.is_symlink():
+        raise ValueError("URLScan checkpoint directory cannot be a symlink")
+    state_path = directory / "urlscan-state.json"
+    if not state_path.exists():
+        return ({"version": 1, "query": query, "cursor": None,
+                 "search_complete": False, "requests_used": 0, "max_requests": budget,
+                 "page_size": page_size, "attempts": [], "not_before": 0,
+                 "quota_remaining": {}, "pages": 0, "checkpoint_pages": []}, [])
+    if directory.is_symlink() or state_path.is_symlink() or not state_path.is_file():
+        raise ValueError("URLScan checkpoint state is missing or unsafe")
+    try:
+        if state_path.stat().st_size > MAX_URLSCAN_STATE_BYTES:
+            raise ValueError("URLScan checkpoint state exceeds the supported size")
+        saved = json.loads(state_path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        raise ValueError("URLScan checkpoint state cannot be read") from exc
+    state = saved.get("state") if isinstance(saved, dict) else None
+    if (not isinstance(saved, dict) or saved.get("schema_version") != 1
+            or not isinstance(state, dict) or state.get("version") != 1
+            or state.get("query") != query or state.get("max_requests") != budget
+            or state.get("page_size") != page_size
+            or type(state.get("requests_used")) is not int
+            or not 0 <= state["requests_used"] <= budget
+            or type(state.get("pages")) is not int or state["pages"] < 0
+            or type(state.get("search_complete")) is not bool
+            or not isinstance(state.get("attempts"), list)
+            or len(state.get("attempts", [])) != state.get("requests_used")
+            or any(not isinstance(attempt, dict) for attempt in state.get("attempts", []))
+            or not isinstance(state.get("quota_remaining"), dict)):
+        raise ValueError("URLScan checkpoint does not match the saved Discovery request")
+    cursor = state.get("cursor")
+    if cursor is not None and (not isinstance(cursor, list) or not cursor or any(
+            not isinstance(value, (str, int, float)) or isinstance(value, bool)
+            for value in cursor)):
+        raise ValueError("URLScan checkpoint cursor is invalid")
+    pages = state.get("checkpoint_pages")
+    if not isinstance(pages, list) or len(pages) != state["pages"]:
+        raise ValueError("URLScan checkpoint page manifest is incomplete")
+    committed_pages = sum(
+        attempt.get("kind") == "search" and attempt.get("page_committed") is True
+        for attempt in state["attempts"]
+    )
+    if committed_pages != state["pages"]:
+        raise ValueError("URLScan checkpoint cursor and committed pages do not match")
+    candidates = []
+    total_page_bytes = 0
+    for index, metadata in enumerate(pages):
+        filename = f"urlscan-page-{index:06d}.json"
+        path = directory / filename
+        if (not isinstance(metadata, dict) or metadata.get("index") != index
+                or path.is_symlink() or not path.is_file()):
+            raise ValueError("URLScan checkpoint page is missing or unsafe")
+        try:
+            page_size = path.stat().st_size
+            if (page_size > MAX_DISCOVERY_IPC_BYTES
+                    or total_page_bytes + page_size > MAX_DISCOVERY_IPC_BYTES):
+                raise ValueError("URLScan checkpoint exceeds the supported candidate size")
+            page_bytes = path.read_bytes()
+            total_page_bytes += len(page_bytes)
+            if (type(metadata.get("bytes")) is not int or metadata["bytes"] != len(page_bytes)
+                    or total_page_bytes > MAX_DISCOVERY_IPC_BYTES):
+                raise ValueError("URLScan checkpoint exceeds the supported candidate size")
+            if hashlib.sha256(page_bytes).hexdigest() != metadata.get("sha256"):
+                raise ValueError("URLScan checkpoint page failed its integrity check")
+            page = json.loads(page_bytes)
+        except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+            raise ValueError("URLScan checkpoint page cannot be read") from exc
+        if not isinstance(page, list) or any(not isinstance(row, dict) for row in page):
+            raise ValueError("URLScan checkpoint page is invalid")
+        candidates.extend(page)
+        if len(candidates) > MAX_DISCOVERED_CANDIDATES:
+            raise ValueError("URLScan checkpoint contains too many candidates")
+    return state, candidates
+
+
+def validate_urlscan_checkpoint(directory: str | Path, payload: dict) -> bool:
+    """Check a saved URLScan cursor and committed pages before advertising Resume."""
+    try:
+        start, end = _stamp(payload["start"]), _stamp(payload["end"])
+        budget = payload.get("request_budget", 20)
+        limit = min(MAX_DISCOVERED_CANDIDATES, int(payload.get("max_candidates", 500)))
+        page_size = min(1000, limit)
+        _load_urlscan_checkpoint(Path(directory), f"date:[{start} TO {end}]", budget, page_size)
+        return True
+    except (KeyError, TypeError, ValueError, OSError):
+        return False
+
+
+def urlscan_requests_used(directory: str | Path) -> int | None:
+    try:
+        checkpoint_directory = Path(directory)
+        state_path = checkpoint_directory / "urlscan-state.json"
+        if checkpoint_directory.is_symlink() or state_path.is_symlink() or not state_path.is_file():
+            return None
+        saved = json.loads(state_path.read_text(encoding="utf-8"))
+        state = saved.get("state") if isinstance(saved, dict) else None
+        value = state.get("requests_used") if isinstance(state, dict) else None
+        return value if type(value) is int and value >= 0 else None
+    except (OSError, UnicodeError, json.JSONDecodeError):
+        return None
+
+
+def urlscan_request_statistics(directory: str | Path) -> dict | None:
+    try:
+        checkpoint_directory = Path(directory)
+        state_path = checkpoint_directory / "urlscan-state.json"
+        if checkpoint_directory.is_symlink() or state_path.is_symlink() or not state_path.is_file():
+            return None
+        saved = json.loads(state_path.read_text(encoding="utf-8"))
+        state = saved.get("state") if isinstance(saved, dict) else None
+        if not isinstance(state, dict) or type(state.get("requests_used")) is not int:
+            return None
+        return {"requests": state["requests_used"],
+                "request_budget": state.get("max_requests"),
+                **_request_statistics(state.get("attempts"))}
+    except (OSError, UnicodeError, json.JSONDecodeError):
+        return None
+
+
+def vn_request_statistics(directory: str | Path) -> dict | None:
+    try:
+        checkpoint_directory = Path(directory)
+        path = checkpoint_directory / "vn-request-stats.json"
+        if checkpoint_directory.is_symlink() or path.is_symlink() or not path.is_file():
+            return None
+        value = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(value, dict) or value.get("schema_version") != 1:
+            return None
+        keys = ("requests", "requests_succeeded", "requests_failed", "requests_unknown")
+        if any(type(value.get(key)) is not int or value[key] < 0 for key in keys):
+            return None
+        return {key: value[key] for key in keys}
+    except (OSError, UnicodeError, json.JSONDecodeError):
+        return None
+
+
+def _urlscan(payload, key, checkpoint_dir=None):
     if not key:
         raise ValueError("URLSCAN_API_KEY is required; no search request was sent")
     from backend.modules.collection.discovery.urlscan import URLScanAdapter
@@ -139,11 +356,14 @@ def _urlscan(payload, key):
     config_path = Path(__file__).resolve().parents[1] / "urlscan" / "config.json"
     config = json.loads(config_path.read_text(encoding="utf-8"))
     config.update(max_requests=budget, page_size=min(1000, limit), quota_reserve=0)
-    state = {"version": 1, "query": f"date:[{start} TO {end}]", "cursor": None,
-             "search_complete": False, "requests_used": 0, "max_requests": budget,
-             "page_size": config["page_size"], "attempts": [], "not_before": 0,
-             "quota_remaining": {}, "pages": 0}
-    found = []
+    query = f"date:[{start} TO {end}]"
+    directory = Path(checkpoint_dir) if checkpoint_dir is not None else None
+    state, found = (_load_urlscan_checkpoint(directory, query, budget, config["page_size"])
+                    if directory is not None else
+                    ({"version": 1, "query": query, "cursor": None,
+                      "search_complete": False, "requests_used": 0, "max_requests": budget,
+                      "page_size": config["page_size"], "attempts": [], "not_before": 0,
+                      "quota_remaining": {}, "pages": 0, "checkpoint_pages": []}, []))
 
     def load_state():
         return state
@@ -152,10 +372,32 @@ def _urlscan(payload, key):
         snapshot = dict(value)
         state.clear()
         state.update(snapshot)
+        if directory is not None:
+            encoded = json.dumps({"schema_version": 1, "state": state},
+                                 ensure_ascii=False, separators=(",", ":"),
+                                 allow_nan=False).encode("utf-8")
+            if len(encoded) > MAX_URLSCAN_STATE_BYTES:
+                raise ValueError("URLScan checkpoint state exceeds the supported size")
+            _atomic_checkpoint(directory / "urlscan-state.json", encoded)
 
     def consume_page(rows, next_state):
-        found.extend(item.as_dict() for item in URLScanAdapter.candidates(rows))
+        page = [item.as_dict() for item in URLScanAdapter.candidates(rows)]
+        found.extend(page)
         next_state["pages"] = next_state.get("pages", 0) + 1
+        if directory is not None:
+            page_index = next_state["pages"] - 1
+            encoded = json.dumps(page, ensure_ascii=False, separators=(",", ":"),
+                                 allow_nan=False).encode("utf-8")
+            total_page_bytes = sum(item.get("bytes", 0)
+                                   for item in next_state.get("checkpoint_pages", [])
+                                   if isinstance(item, dict))
+            if total_page_bytes + len(encoded) > MAX_DISCOVERY_IPC_BYTES:
+                raise ValueError("URLScan checkpoint exceeds the supported candidate size")
+            _atomic_checkpoint(directory / f"urlscan-page-{page_index:06d}.json", encoded)
+            page_hashes = list(next_state.get("checkpoint_pages", []))
+            page_hashes.append({"index": page_index, "bytes": len(encoded),
+                                "sha256": hashlib.sha256(encoded).hexdigest()})
+            next_state["checkpoint_pages"] = page_hashes
         save_state(next_state)
 
     result = Collector(config, HTTPTransport(key, config["timeout_seconds"]),
@@ -165,13 +407,18 @@ def _urlscan(payload, key):
           "metadata": {"provider": "urlscan", "provider_record_id": row.get("provider_record_id"),
                        "scan_time": row.get("metadata", {}).get("scan_time")}}
          for row in found], limit)
+    source_stats = _source_metrics(found)
     return candidates, {"source": "urlscan", "completion": result, "requests": state["requests_used"],
-                        "pages": state.get("pages", 0), "discovered": len(found),
-                        "rejected": rejected,
+                        "request_budget": state["max_requests"],
+                        **_request_statistics(state.get("attempts")),
+                        "pages": state.get("pages", 0), **source_stats,
+                        "discovered": source_stats["total_urls"],
+                        "rejected": source_stats["rejected_urls"],
+                        "selected_urls": len(candidates),
                         "truncated": byte_truncated or len(candidates) >= limit}
 
 
-def _vn_collection(payload, key):
+def _vn_collection(payload, key, checkpoint_dir=None):
     if not key:
         raise ValueError("URLSCAN_API_KEY is required; no search request was sent")
     from backend.modules.collection.discovery.vn_urlscan import (
@@ -190,12 +437,19 @@ def _vn_collection(payload, key):
     config = {"max_requests": budget, "page_size": min(1000, limit), "quota_reserve": 0,
               "max_retries": 1, "backoff_seconds": 1.0, "max_wait_seconds": 10,
               "min_interval_seconds": 1.0}
+    request_directory = Path(checkpoint_dir) if checkpoint_dir is not None else None
+    previous_requests = vn_request_statistics(request_directory) if request_directory else None
+    request_base = previous_requests or {"requests": 0, "requests_succeeded": 0,
+                                         "requests_failed": 0, "requests_unknown": 0}
     state = {"requests_used": 0, "max_requests": budget, "not_before": 0.0,
              "quota_remaining": {}, "attempts": [], "vn_queries": queries,
              "search_complete": False, "vn_limit_reached": False,
              "vn_result_limit_reached": False, "vn_max_results": limit}
     found = []
     seen_original = set()
+    source_total = source_valid = 0
+    normalized_source_urls = set()
+    source_scan_start = source_scan_end = None
 
     def load_state():
         return state
@@ -204,23 +458,49 @@ def _vn_collection(payload, key):
         snapshot = dict(value)
         state.clear()
         state.update(snapshot)
+        if request_directory is not None:
+            outcomes = _request_statistics(state.get("attempts"))
+            ledger = {"schema_version": 1,
+                      "requests": request_base["requests"] + state["requests_used"],
+                      "requests_succeeded": request_base["requests_succeeded"] + outcomes["requests_succeeded"],
+                      "requests_failed": request_base["requests_failed"] + outcomes["requests_failed"],
+                      "requests_unknown": request_base["requests_unknown"] + outcomes["requests_unknown"]}
+            _atomic_checkpoint(request_directory / "vn-request-stats.json",
+                               json.dumps(ledger, separators=(",", ":"),
+                                          allow_nan=False).encode("utf-8"))
 
     def consume_page(rows, next_state, current_query):
+        nonlocal source_total, source_valid, source_scan_start, source_scan_end
         values = VNURLScanAdapter.candidates(
             rows, strategy=current_query["strategy"], query_id=current_query["query_id"],
             query=current_query["query"], target_terms=terms,
         )
+        source_total += len(rows)
         for value in values:
+            stamp = (value.metadata or {}).get("scan_time")
+            if isinstance(stamp, str) and stamp:
+                try:
+                    parsed = datetime.fromisoformat(stamp.replace("Z", "+00:00"))
+                    if parsed.tzinfo is not None:
+                        normalized_stamp = parsed.astimezone(timezone.utc)
+                        if source_scan_start is None or normalized_stamp < source_scan_start[0]:
+                            source_scan_start = (normalized_stamp, stamp)
+                        if source_scan_end is None or normalized_stamp > source_scan_end[0]:
+                            source_scan_end = (normalized_stamp, stamp)
+                except ValueError:
+                    pass
             try:
                 item = _task_candidate(value.original_url, value.metadata)
             except (UnsafeTarget, ValueError, TypeError):
                 continue
-            if item and item["original_url"] not in seen_original:
-                seen_original.add(item["original_url"])
-                found.append(value.as_dict())
-            if len(found) >= limit:
-                next_state["vn_limit_reached"] = True
-                break
+            if item:
+                source_valid += 1
+                normalized_source_urls.add(item["normalized_url"])
+                if item["original_url"] not in seen_original and len(found) < limit:
+                    seen_original.add(item["original_url"])
+                    found.append(value.as_dict())
+                if len(found) >= limit:
+                    next_state["vn_limit_reached"] = True
         save_state(next_state)
 
     result = VNSearchCollector(config, HTTPTransport(key, 45), load_state, save_state,
@@ -228,9 +508,24 @@ def _vn_collection(payload, key):
     candidates, rejected, byte_truncated = _deduplicate(
         [{"original_url": item.get("original_url"), "metadata": item.get("metadata", {})}
          for item in found], limit)
+    total_requests = vn_request_statistics(request_directory) if request_directory else None
+    if total_requests is None:
+        total_requests = {"requests": state["requests_used"], **_request_statistics(state["attempts"])}
+    source_stats = {"total_urls": source_total, "valid_urls": source_valid,
+                    "unique_urls": len(normalized_source_urls),
+                    "duplicate_urls": max(0, source_valid - len(normalized_source_urls)),
+                    "rejected_urls": max(0, source_total - source_valid)}
+    if source_scan_start:
+        source_stats["source_scan_start"] = source_scan_start[1]
+    if source_scan_end:
+        source_stats["source_scan_end"] = source_scan_end[1]
     return candidates, {"source": "vn_collection", "completion": result,
-                        "requests": state["requests_used"], "discovered": len(found),
-                        "rejected": rejected, "strategies": strategies,
+                        "requests": total_requests["requests"], "request_budget": budget,
+                        **{key: total_requests[key] for key in
+                           ("requests_succeeded", "requests_failed", "requests_unknown")},
+                        **source_stats, "selected_urls": len(candidates),
+                        "discovered": source_total,
+                        "rejected": source_stats["rejected_urls"], "strategies": strategies,
                         "truncated": byte_truncated or len(candidates) >= limit}
 
 
@@ -507,6 +802,7 @@ def _blacklist(payload):
                         "provider_metadata": item.get("metadata", {})}
             collected.append({"original_url": item.get("original_url"), "metadata": metadata})
     candidates, rejected, byte_truncated = _deduplicate(collected, limit)
+    source_stats = _source_metrics(collected)
     for batch in batches:
         batch["selected"] = batch["items"]
         batch["processed"] = batch["items"]
@@ -520,17 +816,18 @@ def _blacklist(payload):
                         "mode": mode, "recent_days": recent_days if mode == "recent" else None,
                         "providers": batches, "providers_progress": batches,
                         "requests_used": sum(item["requests"] for item in batches),
-                        "candidates_discovered": len(collected),
+                        **source_stats,
+                        "request_budget": None,
+                        "candidates_discovered": source_stats["total_urls"],
                         "candidates_processed": len(candidates),
-                        "selected_urls": len(candidates), "unique_urls": len(candidates),
-                        "duplicate_urls": max(0, len(collected) - len(candidates) - rejected),
+                        "selected_urls": len(candidates),
                         "invalid": rejected,
                         "completed_providers": completed_providers,
                         "failed_providers": failed_providers,
                         "provider_errors": provider_errors,
                         "pagination_status": "COMPLETED" if failed_providers == 0 else "INCOMPLETE",
-                        "discovered": len(collected), "selected": len(candidates),
-                        "rejected": rejected, "history_url_filter": None,
+                        "discovered": source_stats["total_urls"], "selected": len(candidates),
+                        "rejected": source_stats["rejected_urls"], "history_url_filter": None,
                         "limit_reached": truncated, "truncated": truncated,
                         "_provider_cache_state": provider_states}
 
@@ -581,14 +878,14 @@ def _blacklist_capacity(provider, candidates, metadata, *, complete, mode, check
     return capacity
 
 
-def discover(payload: dict) -> tuple[list[dict], dict]:
-    """Run selected provider in this child process; all cursor/progress state is RAM-only."""
+def discover(payload: dict, *, checkpoint_dir=None) -> tuple[list[dict], dict]:
+    """Run the selected provider, retaining durable request counters where supported."""
     source = payload.get("source")
     key = os.environ.get("URLSCAN_API_KEY", "").strip()
     if source == "urlscan":
-        return _urlscan(payload, key)
+        return _urlscan(payload, key, checkpoint_dir=checkpoint_dir)
     if source == "vn_collection":
-        return _vn_collection(payload, key)
+        return _vn_collection(payload, key, checkpoint_dir=checkpoint_dir)
     if source == "blacklist":
         return _blacklist(payload)
     raise ValueError("Unsupported discovery source")

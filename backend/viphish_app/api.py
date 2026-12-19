@@ -30,7 +30,7 @@ def handler(repository: ResearchCoreRepository, exporter=None,
             coordinator: CollectionCoordinator | None = None,
             task_service: TaskService | None = None,
             data_root: Path | None = None):
-    views = ResearchCoreViews(repository)
+    views = ResearchCoreViews(repository, task_service=task_service)
     shutdown_lock = threading.Lock()
     settings_data_root = Path(data_root) if data_root is not None else DATA_ROOT
 
@@ -283,6 +283,9 @@ def handler(repository: ResearchCoreRepository, exporter=None,
                     return self.send(200, views.data_center_runs(q))
                 if path == "/api/data-center/samples":
                     return self.send(200, views.data_center_samples(q))
+                if path == "/api/data-center/runs/" or path.startswith("/api/data-center/runs/"):
+                    collection_id = path.rsplit("/", 1)[-1]
+                    return self.send(200, views.data_center_run(collection_id))
                 if path == "/api/labeled-data/summary":
                     return self.send(200, views.labeled_summary())
                 if path == "/api/labeled-data/samples":
@@ -301,11 +304,7 @@ def handler(repository: ResearchCoreRepository, exporter=None,
                     return self.send(200, views.ml_training_samples(q))
                 if path == "/api/data-center/run/" or path.startswith("/api/data-center/run/"):
                     collection_id = path.rsplit("/", 1)[-1]
-                    result = views.data_center_run(collection_id)
-                    if task_service:
-                        result["related_tasks"] = [item for item in task_service.list(limit=100)["items"]
-                                                   if item.get("collection_id") == int(collection_id)]
-                    return self.send(200, result)
+                    return self.send(200, views.data_center_run(collection_id))
                 if path.startswith("/api/data-center/sample/"):
                     parts = path.strip("/").split("/")
                     if len(parts) != 5:

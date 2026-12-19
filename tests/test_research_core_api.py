@@ -32,6 +32,7 @@ class ResearchCoreAPITests(unittest.TestCase):
             normalized_url="https://api.example.test/login", hostname="api.example.test",
             registered_domain="example.test", artifacts={"html_path": "page.html"},
         )
+        self.db.finish_collection(self.collection_id, finished_at="2026-11-01T00:01:00.000Z")
         self.coordinator = CollectionCoordinator(self.db, self.root / "collection.lock")
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), handler(self.repo, coordinator=self.coordinator))
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
@@ -65,8 +66,9 @@ class ResearchCoreAPITests(unittest.TestCase):
         for index in range(1, 11):
             collection_id = self.db.create_collection("URLScan", f"API test {index}")
             with self.db.transaction() as connection:
-                connection.execute("UPDATE collections SET started_at=? WHERE id=?",
-                                   (f"2026-11-{index:02d}T00:00:00.000Z", collection_id))
+                connection.execute("UPDATE collections SET started_at=?,finished_at=? WHERE id=?",
+                                   (f"2026-11-{index:02d}T00:00:00.000Z",
+                                    f"2026-11-{index:02d}T00:01:00.000Z", collection_id))
 
         first = self.get_json("/api/data-center/runs?summary=1&page=1&page_size=25")
         second = self.get_json("/api/data-center/runs?summary=1&page=2&page_size=25")
@@ -83,6 +85,58 @@ class ResearchCoreAPITests(unittest.TestCase):
             self.get_json("/api/data-center/runs?summary=1&page=0")
         self.assertEqual(invalid.exception.code, 400)
         invalid.exception.close()
+
+    def test_history_api_counts_empty_error_only_and_duplicate_normalized_samples(self):
+        def make_collection(name, *, finished=True):
+            collection_id = self.db.create_collection("URLScan", name)
+            with self.db.transaction() as connection:
+                connection.execute("UPDATE collections SET name=?,started_at=?,finished_at=? WHERE id=?",
+                                   (name, "2026-11-02T00:00:00.000Z",
+                                    "2026-11-02T00:01:00.000Z" if finished else None,
+                                    collection_id))
+            return collection_id
+
+        empty_id = make_collection("Empty History")
+        errors_id = make_collection("Errors Only History")
+        duplicate_id = make_collection("Duplicate Normalized History")
+        unfinished_id = make_collection("Unfinished History", finished=False)
+        self.db.record_error(errors_id, "https://error.example.test/", {
+            "error_stage": "NAVIGATION", "error_code": "TIMEOUT", "error_message": "fixture",
+        })
+        for original in ("https://dup.example.test/login?one=1",
+                         "https://dup.example.test/login?two=2"):
+            self.db.save_capture(
+                duplicate_id, original_url=original,
+                normalized_url="https://dup.example.test/login", hostname="dup.example.test",
+                registered_domain="example.test", artifacts={"html_path": "page.html"},
+            )
+        self.db.save_capture(
+            unfinished_id, original_url="https://unfinished.example.test/",
+            normalized_url="https://unfinished.example.test/", hostname="unfinished.example.test",
+            registered_domain="example.test", artifacts={"html_path": "page.html"},
+        )
+
+        history = self.get_json("/api/data-center/runs?summary=1&page_size=25")
+        by_id = {item["id"]: item for item in history["items"]}
+        self.assertNotIn(unfinished_id, by_id)
+        self.assertEqual(set(by_id[empty_id]), {
+            "id", "collection_id", "name", "source", "collection_type", "status",
+            "recovery_available", "started_at", "finished_at",
+            "sample_count", "error_count", "unique_normalized_url_count", "statistics",
+        })
+        self.assertEqual(by_id[empty_id]["collection_id"], empty_id)
+        self.assertEqual(by_id[empty_id]["source"], "urlscan")
+        self.assertFalse(by_id[empty_id]["recovery_available"])
+        self.assertEqual((by_id[empty_id]["sample_count"], by_id[empty_id]["error_count"],
+                          by_id[empty_id]["unique_normalized_url_count"]), (0, 0, 0))
+        self.assertEqual((by_id[errors_id]["sample_count"], by_id[errors_id]["error_count"],
+                          by_id[errors_id]["unique_normalized_url_count"]), (0, 1, 0))
+        self.assertEqual((by_id[duplicate_id]["sample_count"], by_id[duplicate_id]["error_count"],
+                          by_id[duplicate_id]["unique_normalized_url_count"]), (2, 0, 1))
+        self.assertIsNone(by_id[duplicate_id]["status"])
+
+        detail = self.get_json(f"/api/data-center/run/{duplicate_id}")
+        self.assertEqual(detail, by_id[duplicate_id])
 
     def test_dashboard_resource_monitoring_endpoint_is_removed(self):
         with self.assertRaises(HTTPError) as response:
@@ -466,6 +520,96 @@ class ResearchCoreAPITests(unittest.TestCase):
         )["total"], 0)
         pending_page = self.get_json("/api/labeled-data/samples?ml_decision=PENDING")
         self.assertIn(eligible_id, {item["sample_id"] for item in pending_page["items"]})
+
+    def test_ml_training_stage_d_status_filter_distinguishes_no_row_and_combines_filters(self):
+        def add_training_sample(slug, stage_c, stage_d=None):
+            sample_id = self.db.save_capture(
+                self.collection_id, original_url=f"https://{slug}.example.test/login",
+                normalized_url=f"https://{slug}.example.test/login",
+                hostname=f"{slug}.example.test", registered_domain="example.test",
+                artifacts={"html_path": "page.html"},
+            )
+            for stage, label in (("A", "QUALITY"), ("B", "VN_RELEVANT"),
+                                 ("C", stage_c)):
+                self.repo.set_label(sample_id, stage, label)
+            if stage_d:
+                self.repo.set_label(sample_id, "D", stage_d)
+            return sample_id
+
+        sample_ids = {
+            "INCLUDE": add_training_sample("stage-d-include", "PHISHING", "INCLUDE"),
+            "EXCLUDE": add_training_sample("stage-d-exclude", "SAFE", "EXCLUDE"),
+            "PENDING": add_training_sample("stage-d-pending", "PHISHING", "PENDING"),
+            "NO_ROW": add_training_sample("stage-d-no-row", "SAFE"),
+        }
+        note_only_id = add_training_sample("stage-d-note-only", "PHISHING")
+        with self.db.transaction() as connection:
+            connection.execute(
+                "INSERT INTO sample_labels(sample_id,stage,label,comment,updated_at) "
+                "VALUES(?,'D',NULL,'fixture note only','2026-12-19T00:00:00Z')",
+                (note_only_id,),
+            )
+        ineligible_id = add_training_sample("stage-d-ineligible", "GAMBLING", "INCLUDE")
+
+        default = self.get_json("/api/ml-training/samples")
+        self.assertEqual(default["total"], 1)
+        self.assertEqual([item["sample_id"] for item in default["items"]],
+                         [sample_ids["INCLUDE"]])
+        self.assertEqual(default["items"][0]["stage_d_status"], "INCLUDE")
+        self.assertEqual(self.get_json("/api/ml-training/summary"), {
+            "total_include": 1, "labels": {"PHISHING": 1, "SAFE": 0},
+        })
+
+        all_sample_ids = set(sample_ids.values()) | {note_only_id}
+        expected = {
+            "INCLUDE": {sample_ids["INCLUDE"]},
+            "EXCLUDE": {sample_ids["EXCLUDE"]},
+            "PENDING": {sample_ids["PENDING"]},
+            "NO_ROW": {sample_ids["NO_ROW"], note_only_id},
+            "ALL": all_sample_ids,
+        }
+        returned_all = []
+        for status, expected_ids in expected.items():
+            listing = self.get_json(
+                f"/api/ml-training/samples?stage_d_status={status}&sort=sample_asc"
+            )
+            actual_ids = [item["sample_id"] for item in listing["items"]]
+            self.assertEqual(listing["total"], len(expected_ids), status)
+            self.assertEqual(set(actual_ids), expected_ids, status)
+            self.assertEqual(len(actual_ids), len(set(actual_ids)), status)
+            if status == "ALL":
+                returned_all = actual_ids
+            else:
+                self.assertEqual(listing["items"][0]["stage_d_status"], status)
+                self.assertEqual(listing["items"][0]["ml_review"]["decision"], status)
+        self.assertEqual(len(returned_all), len(set(returned_all)))
+        self.assertNotIn(ineligible_id, returned_all)
+
+        combined = self.get_json(
+            f"/api/ml-training/samples?stage_d_status=NO_ROW&phishing_label=SAFE&"
+            f"collection_id={self.collection_id}&provider=URLScan&search=stage-d-no-row"
+        )
+        self.assertEqual(combined["total"], 1)
+        self.assertEqual(combined["items"][0]["sample_id"], sample_ids["NO_ROW"])
+        self.assertEqual(combined["items"][0]["stage_d_status"], "NO_ROW")
+
+        paged = [self.get_json(
+            f"/api/ml-training/samples?stage_d_status=ALL&page={page}&page_size=2&sort=sample_asc"
+        ) for page in (1, 2, 3)]
+        self.assertEqual([response["page"] for response in paged], [1, 2, 3])
+        self.assertEqual([response["total"] for response in paged], [5, 5, 5])
+        page_ids = [item["sample_id"] for response in paged for item in response["items"]]
+        self.assertEqual(set(page_ids), all_sample_ids)
+        self.assertEqual(len(page_ids), len(set(page_ids)))
+
+        detail = self.get_json(
+            f"/api/labeled-data/sample?run_id={self.collection_id}&sample_id={sample_ids['NO_ROW']}"
+        )
+        self.assertEqual(detail["capture"]["capture_id"], sample_ids["NO_ROW"])
+        with self.assertRaises(HTTPError) as invalid:
+            self.get_json("/api/ml-training/samples?stage_d_status=UNKNOWN")
+        self.assertEqual(invalid.exception.code, 400)
+        invalid.exception.close()
 
     def test_stage_d_statistics_are_collection_wide_and_share_list_eligibility(self):
         for stage, label in (("A", "QUALITY"), ("B", "VN_RELEVANT"),

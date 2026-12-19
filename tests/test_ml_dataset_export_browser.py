@@ -119,12 +119,22 @@ class MLDatasetExportBrowserE2E(unittest.TestCase):
         page.locator(".ml-training-stats .labeled-stat").nth(2).wait_for()
         self.assertEqual(page.locator(".ml-training-stats .labeled-stat").count(), 3)
         self.assertEqual(page.locator(".ml-training-stats .labeled-stat span").all_text_contents(),
-                         ["Tổng số mẫu INCLUDE", "PHISHING", "SAFE"])
+                         ["Tổng số mẫu INCLUDE đủ điều kiện", "PHISHING INCLUDE", "SAFE INCLUDE"])
         self.assertEqual(page.locator(".ml-export-label-counts p").all_text_contents(),
                          ["PHISHING: 3", "SAFE: 3"])
         self.assertEqual(page.locator("[data-ml-export-total]").inner_text(), "6")
         self.assertEqual(page.locator("#ml-export-panel input, #ml-export-panel select, #ml-export-panel textarea").count(), 0)
         self.assertEqual(page.locator("[data-ml-export-count]").count(), 0)
+
+        self.assertEqual(page.locator('[name="stage_d_status"]').input_value(), "INCLUDE")
+        page.locator('[name="stage_d_status"]').select_option("EXCLUDE")
+        page.locator('[data-ml-training-filters] [type="submit"]').click()
+        page.locator(f'.ml-training-grid[data-ml-training-total="1"] article[data-sample="{self.dynamic_safe}"]').wait_for()
+        self.assertEqual(page.locator("[data-ml-export-total]").inner_text(), "6")
+        self.assertEqual(page.locator("[data-ml-training-card] .ml-training-decision-exclude").count(), 1)
+        page.locator('[name="stage_d_status"]').select_option("INCLUDE")
+        page.locator('[data-ml-training-filters] [type="submit"]').click()
+        page.locator('.ml-training-grid[data-ml-training-total="6"]').wait_for()
 
         # Include one SAFE Sample and remove one PHISHING Sample after page load;
         # the explicit refresh must reload counts from the backend.
@@ -157,6 +167,14 @@ class MLDatasetExportBrowserE2E(unittest.TestCase):
         page.locator('.ml-training-grid[data-ml-training-total="2"]').wait_for()
         self.assertFalse(page.locator("[data-ml-export-start]").is_disabled())
         self.assertEqual(page.locator("[data-ml-export-total]").inner_text(), "6")
+
+        # Export remains the frozen INCLUDE population even when the visible
+        # list is explicitly filtered to a non-exportable Stage D status.
+        page.locator('[name="stage_d_status"]').select_option("EXCLUDE")
+        page.locator('[data-ml-training-filters] [type="submit"]').click()
+        page.locator('.sample-grid-panel[data-grid-total="0"]').wait_for()
+        self.assertEqual(page.locator("[data-ml-export-total]").inner_text(), "6")
+        self.assertFalse(page.locator("[data-ml-export-start]").is_disabled())
 
         page.locator("[data-ml-export-start]").click()
         page.get_by_text("Đã tạo ZIP gồm 6 mẫu INCLUDE.").wait_for(timeout=30000)

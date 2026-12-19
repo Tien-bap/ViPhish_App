@@ -11,6 +11,7 @@ from backend.modules.collection.discovery.provider_http import APIResponse
 from backend.modules.collection.discovery.tweetfeed import TweetFeedProvider
 from backend.modules.collection.discovery.urlscan import URLScanAdapter
 from backend.modules.collection.discovery.core_discovery import discover
+from backend.modules.collection.discovery.core_discovery import validate_urlscan_checkpoint
 from backend.modules.collection.urlscan.tools.urlscan_collector import collector as urlscan_client
 
 
@@ -19,6 +20,85 @@ def response(rows, headers=None):
 
 
 class ProviderFixtureTests(unittest.TestCase):
+    def test_urlscan_resume_restores_request_count_cursor_and_committed_candidates(self):
+        import tempfile
+        from pathlib import Path
+
+        config = {
+            "source": "urlscan", "start": "2026-12-10T00:00:00Z",
+            "end": "2026-12-11T00:00:00Z", "request_budget": 5,
+            "max_candidates": 10,
+        }
+        base_collector = urlscan_client.Collector
+
+        class FastCollector(base_collector):
+            def __init__(self, *args, **kwargs):
+                kwargs.update(clock=lambda: 1_000.0, sleep=lambda _seconds: None)
+                super().__init__(*args, **kwargs)
+
+        first_calls = []
+
+        class FirstTransport:
+            def __init__(self, _key, _timeout):
+                self.responses = [
+                    urlscan_client.Response(200, {}, {"limits": {"search": {
+                        "minute": {"remaining": 20}, "hour": {"remaining": 40},
+                        "day": {"remaining": 80},
+                    }}}),
+                    urlscan_client.Response(200, {"x-rate-limit-remaining": "19"}, {
+                        "results": [{"_id": "scan-one", "sort": ["time-one", "scan-one"],
+                                     "task": {"url": "https://one.example.test/login"}}],
+                        "has_more": True,
+                    }),
+                ]
+
+            def request(self, kind, params):
+                first_calls.append((kind, dict(params)))
+                if self.responses:
+                    return self.responses.pop(0)
+                raise RuntimeError("simulated worker loss")
+
+        resumed_calls = []
+
+        class ResumeTransport:
+            def __init__(self, _key, _timeout):
+                self.responses = [urlscan_client.Response(200, {"x-rate-limit-remaining": "18"}, {
+                    "results": [{"_id": "scan-two", "sort": ["time-two", "scan-two"],
+                                 "task": {"url": "https://two.example.test/login"}}],
+                    "has_more": False,
+                })]
+
+            def request(self, kind, params):
+                resumed_calls.append((kind, dict(params)))
+                return self.responses.pop(0)
+
+        with tempfile.TemporaryDirectory(prefix="viphish-urlscan-resume-") as temporary:
+            directory = Path(temporary) / "discovery"
+            with patch.dict("os.environ", {"URLSCAN_API_KEY": "fixture-only"}), \
+                 patch.object(urlscan_client, "HTTPTransport", FirstTransport), \
+                 patch.object(urlscan_client, "Collector", FastCollector):
+                with self.assertRaisesRegex(RuntimeError, "simulated worker loss"):
+                    discover(config, checkpoint_dir=directory)
+
+            self.assertTrue(validate_urlscan_checkpoint(directory, config))
+            with patch.dict("os.environ", {"URLSCAN_API_KEY": "fixture-only"}), \
+                 patch.object(urlscan_client, "HTTPTransport", ResumeTransport), \
+                 patch.object(urlscan_client, "Collector", FastCollector):
+                candidates, summary = discover(config, checkpoint_dir=directory)
+
+        self.assertEqual([kind for kind, _params in first_calls], ["quota", "search", "search"])
+        self.assertEqual(len(resumed_calls), 1)
+        self.assertEqual(resumed_calls[0][0], "search")
+        self.assertEqual(resumed_calls[0][1]["search_after"], "time-one,scan-one")
+        self.assertEqual(summary["requests"], 4)
+        self.assertEqual(summary["request_budget"], 5)
+        self.assertEqual(summary["requests_succeeded"], 3)
+        self.assertEqual(summary["requests_unknown"], 1)
+        self.assertEqual(summary["pages"], 2)
+        self.assertEqual([row["original_url"] for row in candidates], [
+            "https://one.example.test/login", "https://two.example.test/login",
+        ])
+
     def test_urlscan_retries_rate_limit_and_paginates_within_reserved_request_budget(self):
         transport_calls = []
 

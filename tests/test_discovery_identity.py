@@ -59,16 +59,22 @@ class DiscoveryIdentityTests(unittest.TestCase):
 
     def test_vn_discovery_deduplicates_originals_not_normalized_urls(self):
         class FakeSearchCollector:
-            def __init__(self, _config, _transport, load_state, _save_state, consume_page):
+            def __init__(self, _config, _transport, load_state, save_state, consume_page):
                 self.state = load_state()
+                self.save_state = save_state
                 self.consume_page = consume_page
 
             def run(self):
                 query = self.state["vn_queries"][0]
+                self.state["requests_used"] = 2
+                self.state["attempts"] = [{"status": 200}, {"status": "reserved"}]
+                self.save_state(self.state)
                 self.consume_page([
-                    {"task": {"url": "https://www.example.com/login#one", "uuid": "scan-1"},
+                    {"task": {"url": "https://www.example.com/login#one", "uuid": "scan-1",
+                               "time": "2026-12-01T01:00:00Z"},
                      "page": {"domain": "example.com", "country": "VN"}},
-                    {"task": {"url": "https://www.example.com/login#two", "uuid": "scan-2"},
+                    {"task": {"url": "https://www.example.com/login#two", "uuid": "scan-2",
+                               "time": "2026-12-01T02:00:00Z"},
                      "page": {"domain": "example.com", "country": "VN"}},
                 ], dict(self.state), query)
                 return {"complete": True}
@@ -78,15 +84,28 @@ class DiscoveryIdentityTests(unittest.TestCase):
             "end": "2026-12-02T00:00:00Z", "strategies": ["domain"],
             "request_budget": 2, "max_candidates": 10,
         }
-        with patch("backend.modules.collection.discovery.vn_urlscan.VNSearchCollector",
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory(prefix="viphish-vn-request-stats-") as temporary, \
+             patch("backend.modules.collection.discovery.vn_urlscan.VNSearchCollector",
                    FakeSearchCollector):
-            candidates, _summary = _vn_collection(payload, "fixture-key")
+            candidates, summary = _vn_collection(payload, "fixture-key", Path(temporary))
+            resumed_candidates, resumed = _vn_collection(payload, "fixture-key", Path(temporary))
 
         self.assertEqual(len(candidates), 2)
+        self.assertEqual(len(resumed_candidates), 2)
         self.assertEqual({row["original_url"] for row in candidates}, {
             "https://www.example.com/login#one", "https://www.example.com/login#two",
         })
         self.assertEqual(candidates[0]["normalized_url"], candidates[1]["normalized_url"])
+        self.assertEqual((summary["total_urls"], summary["valid_urls"], summary["unique_urls"],
+                          summary["duplicate_urls"], summary["rejected_urls"]), (2, 2, 1, 1, 0))
+        self.assertEqual((summary["requests"], summary["requests_succeeded"],
+                          summary["requests_unknown"], summary["request_budget"]), (2, 1, 1, 2))
+        self.assertEqual((resumed["requests"], resumed["requests_succeeded"],
+                          resumed["requests_unknown"]), (4, 2, 2))
+        self.assertEqual(summary["source_scan_start"], "2026-12-01T01:00:00Z")
+        self.assertEqual(summary["source_scan_end"], "2026-12-01T02:00:00Z")
 
     def test_blacklist_full_of_day_follows_phishunt_offset_pages(self):
         class FakePhishunt:

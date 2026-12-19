@@ -53,7 +53,9 @@ def main():
         watcher = threading.Thread(target=_watch_parent, args=(payload, watcher_stop),
                                    name="viphish-discovery-parent-watch", daemon=True)
         watcher.start()
-        candidates, summary = discover(payload["discovery"])
+        candidates, summary = discover(
+            payload["discovery"], checkpoint_dir=payload.get("checkpoint_dir")
+        )
         emit({"type": "discovery_candidates", "task_id": payload["task_id"],
               "candidates": candidates, "summary": summary})
         return 0

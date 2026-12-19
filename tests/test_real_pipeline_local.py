@@ -208,9 +208,13 @@ class LocalPipelineIntegrationTests(unittest.TestCase):
                     "collection_types", "collections", "urls", "samples",
                     "sample_labels", "sample_errors",
                 })
-                names = {path.name for path in root.iterdir()}
-                self.assertFalse(any("checkpoint" in name.lower() or "task_state" in name.lower()
-                                     or "queue" in name.lower() for name in names))
+                checkpoint_root = root / "checkpoints"
+                checkpoint_metadata = json.loads(
+                    (checkpoint_root / "metadata.json").read_text(encoding="utf-8")
+                )
+                self.assertEqual(checkpoint_metadata["total"], 0)
+                self.assertFalse(any(path.name.startswith("collection_")
+                                     for path in checkpoint_root.iterdir()))
 
                 restarted = TaskService(coordinator, artifacts, PROJECT_ROOT)
                 try:

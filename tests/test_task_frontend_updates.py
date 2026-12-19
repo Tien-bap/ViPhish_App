@@ -25,7 +25,7 @@ class TaskFrontendTests(unittest.TestCase):
           const fmt=n=>String(Number(n)||0),dt=s=>String(s||''),dtCollection=s=>String(s||'Không có dữ liệu'),durationBetween=(a,b)=>a&&b?'0 giây':'Không có dữ liệu',$=s=>null,
                 esc=s=>String(s??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),
                 badge=s=>`<span class="badge">${esc(s)}</span>`,statusName=s=>s||'Chưa rõ';
-          const collectionHistoryStableTaskStatuses=new Set(['RUNNING','PAUSED','STOPPED','CANCELLED','FAILED','COMPLETED','PARTIAL','ENDED','FINISHED']);
+          const collectionHistoryStableTaskStatuses=new Set(['RUNNING','PAUSED','STOPPED','CANCELLED','FAILED','RECOVERABLE','INTERRUPTED','COMPLETED','PARTIAL','ENDED','FINISHED']);
           let page='collection';
           const state={tasks:[],streams:new Map()};
           let renderCalls=0,fetchCalls=0;
@@ -47,7 +47,7 @@ class TaskFrontendTests(unittest.TestCase):
               this.head.replaceWith=replaceHead;
             }
             get html(){return this.head.innerHTML+this.stats.innerHTML+this.log.textContent}
-            querySelector(selector){return selector==='details'?this.details:selector==='.task-head'?this.head:selector==='.task-stats'?this.stats:selector==='[data-task-log]'?this.log:selector==='[data-task-diagnostics]'?this.diagnostics:null}
+            querySelector(selector){return selector==='details'||selector==='details[data-task-details]'?this.details:selector==='.task-head'?this.head:selector==='.task-stats'?this.stats:selector==='[data-task-log]'?this.log:selector==='[data-task-diagnostics]'?this.diagnostics:null}
             querySelectorAll(){return []}
             replaceWith(next){cards[cards.indexOf(this)]=next;replacements.push(next)}
             remove(){this.removed=true}
@@ -65,8 +65,8 @@ class TaskFrontendTests(unittest.TestCase):
             close(){this.closed=true;this.readyState=2}
           }
         ''')
-        for name in ['resumable', 'isActionableTask', 'fmtMaybe', 'taskProgressStats', 'taskCard',
-                     'collectionSourceMarkup', 'collectionName', 'resumableCollectionTask', 'collectionHistoryCards', 'detailValue', 'detailRows', 'detailSection', 'parseTaskConfig', 'runDetailsMarkup',
+        for name in ['resumable', 'isActionableTask', 'collectionStartErrorMessage', 'fmtMaybe', 'taskCollectionStatisticsMarkup', 'taskProgressStats', 'taskCard',
+                     'collectionSourceMarkup', 'collectionName', 'resumableCollectionTask', 'collectionHistoryCards', 'historyStat', 'collectionHistoryStatus', 'detailValue', 'detailRows', 'detailSection', 'runDetailsMarkup',
                      'wireTaskButtons', 'wireTaskDetails', 'updateBlacklistCapacityFromTask',
                      'updateTaskSnapshot', 'syncStreams']:
             match = re.search(r'^(?:async )?function ' + name + r'\(.*?(?=^(?:async )?function |\Z)', SOURCE, re.M | re.S)
@@ -92,64 +92,100 @@ class TaskFrontendTests(unittest.TestCase):
 
     def test_card_reads_the_actual_pipeline_progress_schema(self):
         self.js.eval('const task=' + json.dumps(self.snapshot()))
+        legacy_markup=self.js.eval('taskCard(task)')
+        for label,value in [('URLScan Requests','2 / 5'),('Collection Scans','1000'),
+                            ('Live Check','92 / 142'),('Playwright Capture','34 / 48'),
+                            ('Lưu trữ','34 / 48')]:
+            self.assertIn(f'<span>{label}</span><b>{value}</b>',legacy_markup)
+        self.js.eval('task.statistics='+json.dumps({
+            'discovery': {'provider':'urlscan','requests':5,'urlscan_requests':5,
+                'request_budget':10,'requests_succeeded':4,'requests_failed':1,
+                'requests_unknown':0,'total_urls':25,'valid_urls':20,'unique_urls':18,
+                'duplicate_urls':2,'rejected_urls':5,'selected_urls':18},
+            'live_check': {'checked_urls':18,'live_urls':10,'dead_urls':2,
+                'timeout_urls':0,'unknown_urls':6,'accepted_urls':10},
+            'capture': {'capture_target':10,'processed':10,'samples':8,
+                'sample_errors':2,'partial':1,'failed':1,'timeout':0,
+                'unique_sample_urls':8,
+                'artifact_counts':{'html':8,'dom':7,'text':6,'screenshot':0},
+                'errors_by_status':{'PARTIAL':1,'FAILED':1},
+                'errors_by_code':{'PARTIAL':1,'FIXTURE_ERROR':1}},
+            'timestamps': {'source_scan_start':'2026-11-22T14:00:00Z',
+                'source_scan_end':'2026-11-22T14:10:00Z',
+                'capture_start':'2026-11-22T14:11:00Z',
+                'capture_end':'2026-11-22T14:20:00Z'}}))
         markup = self.js.eval('taskCard(task)')
-        for label, value in [('URLScan Requests', '2 / 5'), ('Collection Scans', '1000'),
-                             ('Live Check', '92 / 142'), ('Playwright Capture', '34 / 48'), ('Lưu trữ', '34 / 48')]:
-            self.assertIn(f'<span>{label}</span><b>{value}</b>', markup)
-        self.assertIn('LIVE 48 · TIMEOUT 22', markup)
-        self.assertIn('URL duy nhất 995 · URL trùng 5', markup)
+        self.assertNotIn('<span>URLScan Requests</span>',markup)
+        self.assertNotIn('<span>Collection Scans</span>',markup)
+        self.assertNotIn('<span>Live Check</span><b>92 / 142</b>',markup)
+        self.assertNotIn('<span>Playwright Capture</span>',markup)
+        self.assertNotIn('<span>Lưu trữ</span>',markup)
         self.assertIn('Collection-43',markup)
         self.assertNotIn('Collection Run ID',markup)
+        for value in ['class="collection-history-stages"',
+                      'Tổng URL phát hiện</dt><dd>25</dd>',
+                      'API Requests</dt><dd>5</dd>',
+                      'TIMEOUT</dt><dd>0</dd>',
+                      'Errors by Code</dt><dd>FIXTURE_ERROR: 1 · PARTIAL: 1</dd>',
+                      'Capture End</dt><dd>2026-11-22T14:20:00Z</dd>']:
+            self.assertIn(value,markup)
 
-    def test_only_live_collection_tasks_are_actionable(self):
-        self.assertEqual(self.value("['PENDING','STARTING','RUNNING','PAUSED','STOPPING'].map(status=>isActionableTask({status}))"),[True]*5)
-        self.assertEqual(self.value("['COMPLETED','STOPPED','CANCELLED','FAILED','INTERRUPTED','ENDED'].map(status=>isActionableTask({status}))"),[False]*6)
+    def test_live_monitoring_marks_urlscan_requests_not_applicable_for_blacklist(self):
+        stats={'discovery':{'provider':'blacklist_multi','requests':3,
+                            'urlscan_requests':None,'request_budget':None}}
+        markup=self.js.eval('taskCollectionStatisticsMarkup('+json.dumps(stats)+')')
+        self.assertIn('API Requests</dt><dd>3</dd>',markup)
+        self.assertIn('URLScan Requests</dt><dd>N/A</dd>',markup)
+        self.assertIn('Request Budget</dt><dd>N/A</dd>',markup)
 
-    def test_history_summary_and_detail_use_available_run_statistics(self):
-        run={'run_id':'pipeline-example','pipeline_id':'pipeline-example','collection_name':'Collection-1','source':'viphish-orchestrator','collection_source':'urlscan','collection_source_label':'URLSCAN','status':'CYCLE_COMPLETED',
-             'started_at':'2026-11-20T00:00:00Z','finished_at':'2026-11-20T00:05:00Z','request_count':3,'request_budget':5,
-             'discovered_urls':8,'captures':4,'artifact_counts':{'screenshot':3},'capture_cycles':['capture-child'],
-             'live_check_cycles':['check-child'],'scan_records':9,'duplicate_urls':1,'request_succeeded':2,'request_failed':1,
-             'request_unconfirmed':0,'sample_oldest':'2026-11-20T00:01:00Z','sample_latest':'2026-11-20T00:04:00Z',
-             'live_processed':7,'live_succeeded':4,'live_failed':3,'live_statuses':{'LIVE':4,'DEAD':2,'TIMEOUT':1},
-             'playwright_processed':4,'playwright_succeeded':2,'playwright_partial':1,'playwright_failed':1,
-             'collection_stats':{'live':{'statuses':{'LIVE':4,'DEAD':2,'TIMEOUT':1}},'playwright':{'statuses':{'SUCCESS':2,'PARTIAL':1,'FAILED':1}}},
-             'metadata':{'stop_reason':'search_complete','config':{'http':{'max_concurrency':12}}},
-             'related_tasks':[{'id':'task-manager-id','status':'COMPLETED','config_json':'{"capture_workers":4}',
-                               'log':'run log','progress':{'cycle_id':'pipeline-example','runtime':{'limits':{'http':12,'capture':4}}}}]}
+    def test_live_and_unresolved_recovery_tasks_are_actionable(self):
+        self.assertEqual(self.value("['PENDING','STARTING','RUNNING','PAUSED','STOPPING','RECOVERABLE','INTERRUPTED'].map(status=>isActionableTask({status}))"),[True]*7)
+        self.assertEqual(self.value("['COMPLETED','STOPPED','CANCELLED','FAILED','ENDED'].map(status=>isActionableTask({status}))"),[False]*5)
+
+    def test_history_summary_and_detail_render_only_database_contract_with_zero_values(self):
+        run={'id':49,'name':'Collection-48','collection_type':'VN Collection','status':None,
+             'started_at':'2026-11-20T00:00:00Z','finished_at':'2026-11-20T00:05:00Z',
+             'sample_count':0,'error_count':0,'unique_normalized_url_count':0,
+             'discovered_urls':900,'request_count':70,'captures':12,'related_tasks':[{
+                 'id':'task-manager-id','status':'COMPLETED','log':'private task log',
+                 'progress':{'collection':{'unique_urls':800}}}]}
         self.js.eval('var runFixture='+json.dumps(run))
         summary=self.js.eval('collectionHistoryCards([runFixture])')
-        self.assertIn('Xem chi tiết',summary);self.assertIn('Xem mẫu',summary);self.assertIn('URLSCAN',summary)
-        self.assertIn('3 / 5',summary);self.assertIn('URL duy nhất',summary);self.assertIn('Screenshot',summary)
+        self.assertIn('Collection-48',summary);self.assertIn('VN Collection',summary)
+        self.assertIn('Xem chi tiết',summary);self.assertIn('Xem mẫu',summary)
+        for value in ['Số mẫu thành công</span><b>0','Số mẫu lỗi</span><b>0',
+                      'URL chuẩn hóa duy nhất</span><b>0']:
+            self.assertIn(value,summary)
+        for forbidden in ['Chưa lưu trong SQLite','900','70','private task log','800','Screenshot']:
+            self.assertNotIn(forbidden,summary)
         detail=self.js.eval('runDetailsMarkup(runFixture)')
-        for text in ['task-manager-id','Collection-1','URLScan','Live Check','Playwright Capture','Artifacts','run log','search_complete']:
+        for text in ['Collection-48','VN Collection','Thành công','Discovery','Live Check','Capture',
+                     'Artifacts','Errors by Code','URLScan Request Budget','<dd>0</dd>']:
             self.assertIn(text,detail)
-        self.assertNotIn('pipeline-example',detail)
-        run['collection_source']='blacklist';run['collection_source_label']='BLACKLIST · OpenPhish';run['collection_providers']=['openphish']
-        run['metadata']={'stop_reason':'snapshot_complete','collection_mode':'incremental','max_unique_urls':1000,
-                         'config':{'discovery':{'source':'blacklist','providers':['openphish'],'collection_mode':'incremental'}}}
-        self.js.eval('runFixture='+json.dumps(run))
-        summary=self.js.eval('collectionHistoryCards([runFixture])')
-        self.assertIn('BLACKLIST · OpenPhish',summary);self.assertIn('Blacklist API requests',summary);self.assertNotIn('<span>URLScan requests</span>',summary)
-        self.assertIn('Feed kiểm tra gần nhất',summary)
-        self.assertIn('Thời gian phát hiện từng URL',summary)
-        self.assertNotIn('Mẫu sớm nhất',summary);self.assertNotIn('Mẫu trễ nhất',summary)
-        detail=self.js.eval('runDetailsMarkup(runFixture)')
-        for text in ['BLACKLIST · OpenPhish','Blacklist Feed','Blacklist provider(s)','openphish','Maximum Unique URLs']:
-            self.assertIn(text,detail)
-        run['request_count']=None;run['capture_cycles']=[];run['live_check_cycles']=[];run['collection_stats']={};run['related_tasks']=[]
-        self.js.eval('runFixture='+json.dumps(run))
-        detail=self.js.eval('runDetailsMarkup(runFixture)')
-        self.assertIn('Không có dữ liệu',detail)
-        self.assertNotIn('<dt>SUCCESS</dt><dd>0</dd>',detail)
+        for forbidden in ['task-manager-id','private task log','900','800','Playwright']:
+            self.assertNotIn(forbidden,detail)
+
+        self.assertEqual(self.js.eval("historyStat(0)"), '0')
+        self.assertEqual(self.js.eval("historyStat(null)"), '—')
+        self.assertEqual(self.js.eval("historyStat(null,true)"), 'N/A')
+        self.assertEqual(self.js.eval("collectionHistoryStatus({finished_at:'2026-11-20T00:05:00Z'})"), 'Thành công')
+        self.assertEqual(self.js.eval("collectionHistoryStatus({finished_at:null})"), '—')
+        self.assertEqual(self.js.eval("collectionHistoryStatus({finished_at:null,recovery_available:true})"), 'Tạm dừng')
+
+        error_only={'id':48,'name':'Errors Only','collection_type':'Blacklist','status':None,
+                    'started_at':None,'finished_at':'2026-11-20T00:05:00Z','sample_count':0,
+                    'error_count':3,'unique_normalized_url_count':0}
+        error_markup=self.js.eval('collectionHistoryCards(['+json.dumps(error_only)+'])')
+        self.assertIn('Số mẫu thành công</span><b>0',error_markup)
+        self.assertIn('Số mẫu lỗi</span><b>3',error_markup)
+        self.assertIn('URL chuẩn hóa duy nhất</span><b>0',error_markup)
 
     def test_history_resume_button_requires_backend_approval_and_matching_task(self):
-        run={'run_id':'pipeline-resume','pipeline_id':'pipeline-resume','source':'viphish-orchestrator',
-             'collection_source':'blacklist','collection_source_label':'BLACKLIST · Multi-Provider',
-             'status':'CYCLE_INTERRUPTED','started_at':'2026-12-04T00:00:00Z','finished_at':None,
-             'request_count':2,'discovered_urls':0,'captures':0,'artifact_counts':{}}
+        run={'id':49,'name':'Collection-49','collection_type':'Blacklist','status':None,
+             'started_at':'2026-12-04T00:00:00Z','finished_at':'2026-12-04T00:01:00Z',
+             'sample_count':0,'error_count':0,'unique_normalized_url_count':0}
         task={'id':'resumable-task','status':'FAILED','resume_available':True,
-              'progress':{'cycle_id':'pipeline-resume'}}
+              'progress':{'cycle_id':'49'}}
         self.js.eval('var runFixture='+json.dumps(run))
         self.js.eval('state.tasks='+json.dumps([task]))
         markup=self.js.eval('collectionHistoryCards([runFixture],state.tasks)')
@@ -159,12 +195,54 @@ class TaskFrontendTests(unittest.TestCase):
         task['resume_available']=False
         self.js.eval('state.tasks='+json.dumps([task]))
         self.assertNotIn('data-task-action="resume"',self.js.eval('collectionHistoryCards([runFixture],state.tasks)'))
-        task['resume_available']=True;task['progress']['cycle_id']='pipeline-other'
+        task['resume_available']=True;task['progress']['cycle_id']='50'
         self.js.eval('state.tasks='+json.dumps([task]))
         self.assertNotIn('data-task-action="resume"',self.js.eval('collectionHistoryCards([runFixture],state.tasks)'))
-        task['progress']['cycle_id']='pipeline-resume';task['status']='COMPLETED'
+        task['progress']['cycle_id']='49';task['status']='COMPLETED'
         self.js.eval('state.tasks='+json.dumps([task]))
         self.assertNotIn('data-task-action="resume"',self.js.eval('collectionHistoryCards([runFixture],state.tasks)'))
+        task['status']='RECOVERABLE';task['resume_available']=True
+        self.js.eval('state.tasks='+json.dumps([task]))
+        self.assertIn('data-task-action="resume"',self.js.eval('collectionHistoryCards([runFixture],state.tasks)'))
+
+    def test_recovery_card_only_offers_backend_approved_actions(self):
+        task={'id':'recoverable-task','collection_name':'Collection-12','status':'RECOVERABLE',
+              'recovery':True,'resume_available':True,'stop_available':True,
+              'worker_state':'STOPPED','checkpointed_at':'2026-12-18T12:00:00Z',
+              'resume_warning':'Worker cũ đã dừng.','progress':{}}
+        self.js.eval('var recoveryTask='+json.dumps(task))
+        markup=self.js.eval('taskCard(recoveryTask)')
+        self.assertIn('data-task-action="resume"',markup)
+        self.assertIn('data-task-action="stop"',markup)
+        self.assertIn('Dừng an toàn',markup)
+        self.assertIn('Worker: STOPPED',markup)
+        self.assertIn('Checkpoint: 2026-12-18T12:00:00Z',markup)
+
+        task['resume_available']=False
+        task['resume_reason']='Checkpoint manifest is incomplete.'
+        self.js.eval('recoveryTask='+json.dumps(task))
+        markup=self.js.eval('taskCard(recoveryTask)')
+        self.assertNotIn('data-task-action="resume"',markup)
+        self.assertIn('data-task-action="stop"',markup)
+        self.assertIn('Checkpoint manifest is incomplete.',markup)
+
+        task['stop_available']=False
+        task['resume_reason']='Worker state cannot be verified safely.'
+        self.js.eval('recoveryTask='+json.dumps(task))
+        markup=self.js.eval('taskCard(recoveryTask)')
+        self.assertNotIn('data-task-action="resume"',markup)
+        self.assertNotIn('data-task-action="stop"',markup)
+        self.assertIn('Không có thao tác an toàn khả dụng',markup)
+        self.assertIn('Worker state cannot be verified safely.',markup)
+
+    def test_collection_start_conflict_includes_http_409_backend_reason(self):
+        error={'status':409,'message':'Conflict',
+               'body':{'error':'A recoverable or interrupted Collection must be resumed or stopped first'}}
+        self.js.eval('var conflict='+json.dumps(error))
+        message=self.js.eval('collectionStartErrorMessage(conflict)')
+        self.assertIn('HTTP 409',message)
+        self.assertIn(error['body']['error'],message)
+        self.assertIn('Tác vụ thu thập',message)
 
     def test_workers_show_active_waiting_backpressure_stopped_and_missing_runtime(self):
         active=self.snapshot('RUNNING')
@@ -205,7 +283,7 @@ class TaskFrontendTests(unittest.TestCase):
         missing=self.snapshot('RUNNING')
         self.js.eval('workerTask='+json.dumps(missing))
         markup=self.js.eval('taskCard(workerTask)')
-        self.assertIn('<span>Workers</span><b>Không có dữ liệu</b>',markup)
+        self.assertIn('<span>Workers</span><b>—</b>',markup)
         self.assertIn('Không có dữ liệu runtime worker hợp lệ',markup)
 
         invalid=self.snapshot('RUNNING')
@@ -213,7 +291,7 @@ class TaskFrontendTests(unittest.TestCase):
             'limits':{'http':25,'capture':8}},backpressure='true')
         self.js.eval('workerTask='+json.dumps(invalid))
         markup=self.js.eval('taskCard(workerTask)')
-        self.assertIn('<span>Workers</span><b>Không có dữ liệu</b>',markup)
+        self.assertIn('<span>Workers</span><b>—</b>',markup)
         self.assertIn('Backpressure: Không có dữ liệu',markup)
 
     def test_reserved_request_is_shown_as_waiting_not_fake_completed(self):
@@ -280,7 +358,7 @@ class TaskFrontendTests(unittest.TestCase):
         self.js.eval('new Function(' + json.dumps(SOURCE) + ')')
 
     def test_resume_button_requires_backend_validated_checkpoint(self):
-        for status in ['PAUSED','STOPPED','CANCELLED','FAILED']:
+        for status in ['PAUSED','STOPPED','CANCELLED','FAILED','RECOVERABLE','INTERRUPTED']:
             task=self.snapshot(status)
             self.js.eval('var candidate='+json.dumps(task))
             self.assertNotIn('data-task-action="resume"',self.js.eval('taskCard(candidate)'))

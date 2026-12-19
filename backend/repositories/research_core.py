@@ -326,6 +326,14 @@ class ResearchCoreRepository:
             if q.get("ml_training_view") == "1":
                 where += " AND a_label.label='QUALITY' AND b_label.label='VN_RELEVANT' " \
                          "AND c_label.label IN ('PHISHING','SAFE')"
+                stage_d_status = str(q.get("stage_d_status", "INCLUDE")).strip().upper()
+                if stage_d_status not in ("", "ALL", *LABELS["D"], "NO_ROW"):
+                    raise ValueError("Invalid Stage D status")
+                if stage_d_status == "NO_ROW":
+                    where += " AND d_label.label IS NULL"
+                elif stage_d_status not in ("", "ALL"):
+                    where += " AND d_label.label=?"
+                    params.append(stage_d_status)
             decision = str(q.get("ml_decision", "ALL")).upper()
             if decision not in ("", "ALL"):
                 if decision not in LABELS["D"]:
@@ -455,7 +463,8 @@ class ResearchCoreRepository:
 
     def view_collection_page(self, *, page: int, page_size: int,
                              collection_source: str = "all", search: str = "",
-                             review_picker: bool = False
+                             review_picker: bool = False, history_only: bool = False,
+                             recoverable_collection_ids=()
                              ) -> tuple[list[dict[str, Any]], int, int]:
         """Read one ordered Collection page and its matching total in SQL."""
         if page < 1 or page_size < 1 or page_size > 100:
@@ -472,6 +481,15 @@ class ResearchCoreRepository:
         with self.database._lock:
             conditions = ["1=1"]
             params: list[Any] = []
+            if history_only:
+                recoverable_ids = sorted({value for value in recoverable_collection_ids
+                                          if type(value) is int and value > 0})
+                if recoverable_ids:
+                    conditions.append("(c.finished_at IS NOT NULL OR c.id IN (" +
+                                      ",".join("?" for _ in recoverable_ids) + "))")
+                    params.extend(recoverable_ids)
+                else:
+                    conditions.append("c.finished_at IS NOT NULL")
             if source not in ("", "all"):
                 types = self.database.connection.execute(
                     "SELECT id,name FROM collection_types"
@@ -500,16 +518,39 @@ class ResearchCoreRepository:
             total_pages = max(1, (total + page_size - 1) // page_size)
             page = min(page, total_pages)
             offset = (page - 1) * page_size
-            rows = self.database.connection.execute(
-                """SELECT c.id,c.name,c.description,c.collection_type_id,
+            select = """SELECT c.id,c.name,c.description,c.collection_type_id,
                           t.name collection_type,c.started_at,c.finished_at,c.created_at,
                           c.review_stage,
                           (SELECT count(*) FROM samples s WHERE s.collection_id=c.id) captures,
                           (SELECT count(*) FROM sample_errors e WHERE e.collection_id=c.id) errors"""
-                + from_sql + " ORDER BY c.started_at DESC,c.id DESC LIMIT ? OFFSET ?",
+            if history_only:
+                select += """,
+                          (SELECT count(DISTINCT u.normalized_url)
+                             FROM samples s JOIN urls u ON u.id=s.url_id
+                            WHERE s.collection_id=c.id) unique_normalized_url_count"""
+            rows = self.database.connection.execute(
+                select + from_sql + " ORDER BY c.started_at DESC,c.id DESC LIMIT ? OFFSET ?",
                 [*params, page_size, offset],
             ).fetchall()
         return [dict(row) for row in rows], total, page
+
+    def view_collection_history_detail(self, collection_id: int, *,
+                                       recovery_available: bool = False) -> dict[str, Any] | None:
+        """Return persisted History fields for an ended or resumable Collection."""
+        with self.database._lock:
+            row = self.database.connection.execute(
+                """SELECT c.id,c.name,c.description,t.name collection_type,c.started_at,c.finished_at,
+                          (SELECT count(*) FROM samples s WHERE s.collection_id=c.id) sample_count,
+                          (SELECT count(*) FROM sample_errors e WHERE e.collection_id=c.id) error_count,
+                          (SELECT count(DISTINCT u.normalized_url)
+                             FROM samples s JOIN urls u ON u.id=s.url_id
+                            WHERE s.collection_id=c.id) unique_normalized_url_count
+                     FROM collections c JOIN collection_types t
+                       ON t.id=c.collection_type_id
+                    WHERE c.id=? AND (c.finished_at IS NOT NULL OR ?)""",
+                (collection_id, int(bool(recovery_available))),
+            ).fetchone()
+        return dict(row) if row is not None else None
 
     def view_dashboard_research_counts(self) -> dict[str, int]:
         """Return collection, Sample, normalized URL, and error counts from core tables."""

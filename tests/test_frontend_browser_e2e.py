@@ -56,8 +56,10 @@ class OfficialFrontendBrowserE2E(unittest.TestCase):
         )
         self.repository = ResearchCoreRepository(self.database)
         for _ in range(45):
-            self.database.create_collection("URLScan", "Empty browser seed")
+            collection_id = self.database.create_collection("URLScan", "Empty browser seed")
+            self.database.finish_collection(collection_id)
         empty_collection_id = self.database.create_collection("URLScan", "Empty browser seed")
+        self.database.finish_collection(empty_collection_id)
         with self.database.transaction() as connection:
             connection.execute("UPDATE collections SET name='Browser empty collection' WHERE id=?",
                                (empty_collection_id,))
@@ -86,6 +88,8 @@ class OfficialFrontendBrowserE2E(unittest.TestCase):
             "error_stage": "CAPTURE", "error_code": "FIXTURE_ERROR",
             "error_message": "isolated browser fixture",
         })
+        self.database.finish_collection(self.collection_id)
+        self.database.finish_collection(self.related_collection_id)
         self.coordinator = CollectionCoordinator(
             self.database, self.root / "active.lock"
         )
@@ -325,7 +329,10 @@ class OfficialFrontendBrowserE2E(unittest.TestCase):
                 self.assertTrue(worker_input.evaluate("element => element.validity.rangeOverflow"))
                 worker_input.fill("8")
                 page.locator('#launch [type="submit"]').click()
-                page.locator("#toast.show").wait_for()
+                page.wait_for_function("""() => {
+                    const toast = document.querySelector('#toast');
+                    return toast?.classList.contains('show') && toast.textContent === 'Đã khởi chạy tác vụ';
+                }""")
                 self.assertEqual(len(submitted_tasks), 1)
                 self.assertEqual(submitted_tasks[0]["capture_workers"], 8)
                 worker_input = page.locator('#launch [name="capture_workers"]')
@@ -2093,7 +2100,7 @@ class OfficialFrontendBrowserE2E(unittest.TestCase):
                     self.assertIn("FULL_OF_DAY", card_text)
                     self.assertIn("UTC", card_text)
                     self.assertIn("Live Check", card_text)
-                    self.assertIn("Playwright Capture", card_text)
+                    self.assertIn("Capture Target", card_text)
 
                     page_gate.set()
                     deadline = time.monotonic() + 60
@@ -2129,7 +2136,9 @@ class OfficialFrontendBrowserE2E(unittest.TestCase):
                     # refresh must expose the completed Collection and its Sample.
                     history_card = page.locator(f'[data-collection-run="{collection_id}"]')
                     history_card.wait_for(timeout=20_000)
-                    self.assertIn("Capture đã lưu", history_card.inner_text())
+                    history_text = history_card.inner_text()
+                    self.assertIn("Số mẫu thành công\n1", history_text)
+                    self.assertIn("Samples\n1", history_text)
                     self.assertEqual(page_errors, [])
             finally:
                 page_gate.set()
@@ -2268,7 +2277,7 @@ class OfficialFrontendBrowserE2E(unittest.TestCase):
                         card = page.locator(f'.task-card[data-task-id="{created["task_id"]}"]')
                         card.wait_for(timeout=15_000)
                         self.assertIn("Live Check", card.inner_text())
-                        self.assertIn("Playwright Capture", card.inner_text())
+                        self.assertIn("Capture Target", card.inner_text())
 
                         page_gate.set()
                         deadline = time.monotonic() + 60

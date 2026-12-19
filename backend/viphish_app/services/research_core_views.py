@@ -15,6 +15,10 @@ import threading
 import time
 from typing import Any
 
+from backend.core.collection_statistics import (
+    decode_collection_description, has_current_statistics_shape, legacy_description,
+)
+
 
 STAGE_LABELS = {
     "A": ("QUALITY", "NO_QUALITY"),
@@ -29,9 +33,10 @@ SAMPLE_GRID_PAGE_SIZE = 30
 class ResearchCoreViews:
     """Research, data-center, labeled-data and ML views."""
 
-    def __init__(self, repository):
+    def __init__(self, repository, task_service=None):
         self.repository = repository
         self.database = repository.database
+        self.task_service = task_service
         self._review_lock = threading.RLock()
         self._automatic_review_runs: dict[tuple[str, int], dict] = {}
     @staticmethod
@@ -177,6 +182,7 @@ class ResearchCoreViews:
         result = []
         for raw in rows:
             row = dict(raw)
+            row["description"] = legacy_description(row.get("description"))
             code = self.source_code(row["collection_type"])
             row.update({
                 "run_id": str(row["id"]), "collection_run": str(row["id"]),
@@ -197,6 +203,56 @@ class ResearchCoreViews:
                 "phishing_completed": stage >= 3,
             })
             result.append(row)
+        return result
+
+    def _history_rows(self, rows) -> list[dict]:
+        """Expose only Collection History values backed by the core database."""
+        result = []
+        for raw in rows:
+            row = dict(raw)
+            statistics, _legacy, valid = decode_collection_description(row.get("description"))
+            try:
+                stored = json.loads(row["description"]) if isinstance(row.get("description"), str) else None
+            except (TypeError, ValueError):
+                stored = None
+            current_shape = valid and has_current_statistics_shape(stored)
+            if not current_shape:
+                capture = self.database.collection_capture_statistics(int(row["id"]))
+                capture_start = capture.pop("capture_start")
+                capture_end = capture.pop("capture_end")
+                capture_target = statistics["capture"].get("capture_target")
+                statistics["capture"] = capture
+                statistics["capture"]["capture_target"] = capture_target
+                # Older v1 writers used task transition times; no source scan
+                # timestamp can be recovered safely from those values.
+                statistics["timestamps"].update({
+                    "source_scan_start": None, "source_scan_end": None,
+                    "capture_start": capture_start, "capture_end": capture_end,
+                })
+            recovery_available = False
+            if row.get("finished_at") is None and self.task_service is not None:
+                try:
+                    recovery_available = self.task_service.recovery_available_for_collection(
+                        int(row["id"])
+                    )
+                except (AttributeError, TypeError, ValueError):
+                    recovery_available = False
+            result.append({
+                "id": int(row["id"]),
+                "collection_id": int(row["id"]),
+                "name": row["name"],
+                "collection_type": row["collection_type"],
+                "source": self.source_code(row["collection_type"]),
+                # The current schema has no persisted Collection status column.
+                "status": None,
+                "recovery_available": recovery_available,
+                "started_at": row["started_at"],
+                "finished_at": row["finished_at"],
+                "sample_count": int(row.get("captures", row.get("sample_count", 0))),
+                "error_count": int(row.get("errors", row.get("error_count", 0))),
+                "unique_normalized_url_count": int(row["unique_normalized_url_count"]),
+                "statistics": statistics,
+            })
         return result
 
     @staticmethod
@@ -295,7 +351,14 @@ class ResearchCoreViews:
         return item
 
     def data_center_runs(self, q: dict) -> dict:
-        if q.get("summary") == "1":
+        history_only = q.get("summary") == "1"
+        recoverable_ids = ()
+        if history_only and self.task_service is not None:
+            try:
+                recoverable_ids = self.task_service.recoverable_collection_ids()
+            except (AttributeError, TypeError, ValueError):
+                recoverable_ids = ()
+        if history_only:
             requested_size = int(q.get("page_size", 5))
             if requested_size < 1:
                 raise ValueError("Invalid page")
@@ -308,23 +371,31 @@ class ResearchCoreViews:
             collection_source=q.get("collection_source", "all"),
             search=q.get("search", ""),
             review_picker=q.get("review_picker") == "1",
+            history_only=history_only,
+            recoverable_collection_ids=recoverable_ids,
         )
         total_pages = max(1, (total + size - 1) // size)
-        return {"items": self._collection_rows(rows), "total": total,
+        items = self._history_rows(rows) if history_only else self._collection_rows(rows)
+        return {"items": items, "total": total,
                 "total_items": total, "page": page, "page_size": size,
                 "total_pages": total_pages}
 
     def data_center_run(self, run_id: str) -> dict:
         if not str(run_id).isdigit():
             raise ValueError("Invalid Collection ID")
-        row = next((item for item in self._collection_rows() if item["run_id"] == str(run_id)), None)
+        collection_id = int(run_id)
+        recovery_available = False
+        if self.task_service is not None:
+            try:
+                recovery_available = self.task_service.recovery_available_for_collection(collection_id)
+            except (AttributeError, TypeError, ValueError):
+                recovery_available = False
+        row = self.repository.view_collection_history_detail(
+            collection_id, recovery_available=recovery_available
+        )
         if row is None:
             raise ValueError("Collection not found")
-        collection_id = int(run_id)
-        counts = self.repository.view_collection_label_counts(collection_id)
-        row["label_counts"] = {f"{item['stage']}:{item['label']}": item["count"] for item in counts}
-        row["related_tasks"] = []
-        return row
+        return self._history_rows([row])[0]
 
     def data_center_samples(self, q: dict) -> dict:
         page, size, offset = self._page(q, 20, 100)
@@ -465,9 +536,16 @@ class ResearchCoreViews:
         return {"total_include":sum(labels.values()),"labels":labels}
 
     def ml_training_samples(self, q: dict) -> dict:
-        """Return the paginated Stage D INCLUDE card data without reading metadata artifacts."""
+        """Return a paginated Stage D status view without reading metadata artifacts."""
         page, size, offset = self._page(q, SAMPLE_GRID_PAGE_SIZE, 100)
-        training_query = {**q, "ml_training_view": "1", "ml_decision": "INCLUDE"}
+        training_query = {
+            **q,
+            "ml_training_view": "1",
+            # This page's Stage D filter is separate from the legacy Labeled
+            # Dataset decision filter, where missing rows are treated as PENDING.
+            "ml_decision": "ALL",
+            "stage_d_status": q.get("stage_d_status", "INCLUDE"),
+        }
         rows, total = self._view_samples(
             training_query, mode="labeled", limit=size, offset=offset,
             include_metadata=False, check_artifacts=False,
@@ -484,6 +562,10 @@ class ResearchCoreViews:
             artifact_paths = ("html_path", "dom_path", "text_path",
                               "screenshot_path", "metadata_path")
             artifact_count = sum(bool(row.get(key)) for key in artifact_paths)
+            stage_d_status = row.get("ml_decision") or "NO_ROW"
+            ml_review = row["ml_review"]
+            if ml_review:
+                ml_review = {**ml_review, "decision": stage_d_status}
             items.append({
                 "sample_id": row["sample_id"],
                 "collection_id": row["collection_id"],
@@ -495,7 +577,8 @@ class ResearchCoreViews:
                 "has_screenshot": row["has_screenshot"],
                 "artifact_count": artifact_count,
                 "artifact_status": "AVAILABLE" if artifact_count else "MISSING",
-                "ml_review": row["ml_review"],
+                "stage_d_status": stage_d_status,
+                "ml_review": ml_review,
             })
         collections = self._collection_rows()
         summary = {

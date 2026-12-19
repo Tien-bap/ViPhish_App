@@ -510,6 +510,9 @@ class OfficialTaskRuntimeTests(unittest.TestCase):
                 "providers": ["openphish", "phishunt", "tweetfeed"],
                 "collection_mode": "full_of_day",
             }, "POST")
+            spawn_deadline = time.monotonic() + 3
+            while len(spawned_payloads) < 2 and time.monotonic() < spawn_deadline:
+                time.sleep(.01)
 
         self.assertEqual(status, 202, created)
         expected_end = "2026-12-13T04:05:06Z"

@@ -296,6 +296,7 @@ class ResearchCoreRepositoryTests(unittest.TestCase):
                            - timedelta(days=collection_id - 5)).isoformat().replace("+00:00", "Z")
                 connection.execute("UPDATE collections SET started_at=? WHERE id=?",
                                    (started, collection_id))
+            connection.execute("UPDATE collections SET finished_at='2026-03-02T00:00:00.000Z'")
 
         views = ResearchCoreViews(self.repo)
         cases = (("all", 47, 10), ("urlscan", 10, 2), ("blacklist", 5, 1),
@@ -334,6 +335,8 @@ class ResearchCoreRepositoryTests(unittest.TestCase):
                       if "SELECT c.id,c.name,c.description,c.collection_type_id" in statement]
         self.assertEqual(len(page_reads), 1)
         self.assertIn("ORDER BY c.started_at DESC,c.id DESC LIMIT 5 OFFSET 0", page_reads[0])
+        self.assertIn("c.finished_at IS NOT NULL", page_reads[0])
+        self.assertIn("count(DISTINCT u.normalized_url)", page_reads[0])
 
     def test_collection_history_rejects_invalid_page_and_page_size(self):
         views = ResearchCoreViews(self.repo)

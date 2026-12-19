@@ -9,15 +9,18 @@ Hệ thống hỗ trợ xây dựng tập dữ liệu có quy trình xem xét v�
 ## 2. Tính năng
 
 - Dashboard với thống kê Collection, Sample, lỗi và nhãn.
+- Live Monitoring hiển thị trạng thái worker, tiến độ, telemetry và thống kê theo giai đoạn.
+- Collection History hiển thị số liệu đã xác nhận trong SQLite và hỗ trợ thao tác với task đủ điều kiện recovery.
 - Thu thập qua URLScan, VN Collection, OpenPhish, Phishunt, TweetFeed và Trusted Safe; F0 chỉ là Collection lịch sử.
 - Đánh giá Stage A/B/C/D, Collection, Sample, artifact và lỗi.
 - CQF/VRF hỗ trợ gợi ý đánh giá.
 - Preflight và Export toàn bộ Sample INCLUDE đủ điều kiện.
-- TaskService quản lý worker và tiến độ trong phiên chạy.
+- Trang Dữ liệu huấn luyện ML lọc theo trạng thái Stage D mà không thay đổi nhãn.
+- TaskService lưu checkpoint bền vững; sau restart chỉ Resume hoặc Stop khi trạng thái worker và checkpoint được xác minh an toàn.
 
 ## 3. Kiến trúc
 
-Backend Python dùng SQLite và sáu bảng nghiệp vụ; frontend là HTML/CSS/JavaScript tĩnh. `manager.sh` khởi chạy API và giao diện trên `127.0.0.1`. Playwright dùng Chromium cô lập cho capture. Trạng thái Task vận hành nằm trong RAM và không được khôi phục sau khi backend khởi động lại.
+Backend Python dùng SQLite và sáu bảng nghiệp vụ; frontend là HTML/CSS/JavaScript tĩnh. `manager.sh` khởi chạy API và giao diện trên `127.0.0.1`. Playwright dùng Chromium cô lập cho capture. Checkpoint và candidate manifest được lưu trong `data/checkpoints/`, nằm ngoài mã nguồn được theo dõi. Collection chưa kết thúc sẽ chặn tạo Collection mới cho đến khi được Resume hoặc Stop an toàn. Nếu không xác minh được trạng thái worker, giao diện báo lý do và không cung cấp thao tác nguy hiểm.
 
 ## 4. Luồng nghiệp vụ
 
@@ -94,7 +97,7 @@ Trang Dữ liệu huấn luyện ML hiển thị và kiểm tra toàn bộ INCLU
 
 `data/viphish.db` có 5 Collection và 100 Sample tổng hợp, 20 Sample mỗi nguồn. URL dùng miền dành riêng `example.test`; nội dung HTML, DOM, text và ảnh được dựng để demo, không tải từ website thật. Nhãn trong DB minh họa luồng UI và **không phải ground truth nghiên cứu**. Có mẫu đầy đủ, mẫu thiếu artifact và Sample Error tổng hợp. F0 trong demo chỉ là dữ liệu minh họa.
 
-Dữ liệu nghiên cứu đầy đủ tại môi trường làm việc có 54.965 Sample và Frozen ML Dataset 311 Sample. Các số liệu này không nằm trong repository.
+Các mô tả Collection dạng văn bản cũ vẫn được giữ nguyên. History dựng thống kê còn thiếu từ các hàng SQLite và không cần migration database demo.
 
 ## 17. Chạy tests
 

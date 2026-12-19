@@ -17,6 +17,10 @@ import threading
 import uuid
 from typing import Any, Iterator
 
+from backend.core.collection_statistics import (
+    decode_collection_description, encode_collection_description,
+)
+
 
 CORE_TABLES = {
     "collection_types", "collections", "urls", "samples", "sample_labels", "sample_errors"
@@ -498,6 +502,18 @@ class ResearchCoreDatabase:
         return {"items": [dict(row) for row in rows], "total": total,
                 "limit": limit, "offset": offset}
 
+    def unfinished_collections(self) -> list[dict[str, Any]]:
+        """Return persisted Collections that have not reached a terminal commit."""
+        with self._lock:
+            rows = self.connection.execute(
+                """SELECT c.id,c.name,t.name collection_type,c.started_at,c.finished_at,
+                          (SELECT count(*) FROM samples s WHERE s.collection_id=c.id) sample_count,
+                          (SELECT count(*) FROM sample_errors e WHERE e.collection_id=c.id) error_count
+                     FROM collections c JOIN collection_types t ON t.id=c.collection_type_id
+                    WHERE c.finished_at IS NULL ORDER BY c.started_at,c.id"""
+            ).fetchall()
+            return [dict(row) for row in rows]
+
     def collection_detail(self, collection_id: int) -> dict[str, Any]:
         with self._lock:
             row = self.connection.execute(
@@ -511,6 +527,97 @@ class ResearchCoreDatabase:
             if row is None:
                 raise ValueError("Collection not found")
             return dict(row)
+
+    def collection_statistics(self, collection_id: int) -> dict[str, Any]:
+        with self._lock:
+            row = self.connection.execute(
+                "SELECT description FROM collections WHERE id=?", (collection_id,)
+            ).fetchone()
+            if row is None:
+                raise ValueError("Collection not found")
+        statistics, _legacy, _valid = decode_collection_description(row["description"])
+        return statistics
+
+    def update_collection_statistics(self, collection_id: int,
+                                     update: dict[str, Any]) -> dict[str, Any]:
+        with self.transaction() as connection:
+            row = connection.execute(
+                "SELECT description FROM collections WHERE id=?", (collection_id,)
+            ).fetchone()
+            if row is None:
+                raise ValueError("Collection not found")
+            description, statistics = encode_collection_description(row["description"], update)
+            if description != row["description"]:
+                connection.execute("UPDATE collections SET description=? WHERE id=?",
+                                   (description, collection_id))
+        return statistics
+
+    def collection_capture_statistics(self, collection_id: int) -> dict[str, Any]:
+        """Read grouped capture totals for a periodic or History snapshot."""
+        with self._lock:
+            totals = self.connection.execute(
+                """SELECT
+                     (SELECT count(*) FROM (
+                         SELECT original_url FROM samples WHERE collection_id=?
+                         UNION SELECT original_url FROM sample_errors WHERE collection_id=?
+                     )) processed,
+                     (SELECT count(*) FROM samples WHERE collection_id=?) samples,
+                     (SELECT count(*) FROM sample_errors WHERE collection_id=?) sample_errors,
+                     (SELECT count(DISTINCT u.normalized_url)
+                        FROM samples s JOIN urls u ON u.id=s.url_id
+                       WHERE s.collection_id=?) unique_sample_urls,
+                     (SELECT count(*) FROM samples WHERE collection_id=?
+                        AND html_path IS NOT NULL AND trim(html_path)<>'') html,
+                     (SELECT count(*) FROM samples WHERE collection_id=?
+                        AND dom_path IS NOT NULL AND trim(dom_path)<>'') dom,
+                     (SELECT count(*) FROM samples WHERE collection_id=?
+                        AND text_path IS NOT NULL AND trim(text_path)<>'') text,
+                     (SELECT count(*) FROM samples WHERE collection_id=?
+                        AND screenshot_path IS NOT NULL AND trim(screenshot_path)<>'') screenshot,
+                     (SELECT min(value) FROM (
+                         SELECT collected_at value FROM samples WHERE collection_id=?
+                         UNION ALL
+                         SELECT created_at value FROM sample_errors WHERE collection_id=?
+                     )) capture_start,
+                     (SELECT max(value) FROM (
+                         SELECT collected_at value FROM samples WHERE collection_id=?
+                         UNION ALL
+                         SELECT created_at value FROM sample_errors WHERE collection_id=?
+                     )) capture_end""",
+                (collection_id, collection_id, collection_id, collection_id, collection_id,
+                 collection_id, collection_id, collection_id, collection_id, collection_id,
+                 collection_id, collection_id, collection_id),
+            ).fetchone()
+            grouped = self.connection.execute(
+                """SELECT 'status' kind,CAST(http_status AS TEXT) value,count(*) n
+                     FROM sample_errors WHERE collection_id=? AND http_status IS NOT NULL
+                     GROUP BY http_status
+                   UNION ALL
+                   SELECT 'code' kind,error_code value,count(*) n
+                     FROM sample_errors WHERE collection_id=?
+                       AND error_code IS NOT NULL AND trim(error_code)<>''
+                     GROUP BY error_code""",
+                (collection_id, collection_id),
+            ).fetchall()
+        by_status: dict[str, int] = {}
+        by_code: dict[str, int] = {}
+        for row in grouped:
+            (by_status if row["kind"] == "status" else by_code)[str(row["value"])] = int(row["n"])
+        return {
+            "processed": int(totals["processed"]),
+            "samples": int(totals["samples"]),
+            "sample_errors": int(totals["sample_errors"]),
+            "partial": by_code.get("PARTIAL", 0),
+            "failed": by_code.get("FAILED", 0),
+            "timeout": by_code.get("TIMEOUT", 0),
+            "unique_sample_urls": int(totals["unique_sample_urls"]),
+            "artifact_counts": {key: int(totals[key]) for key in
+                                ("html", "dom", "text", "screenshot")},
+            "errors_by_status": by_status,
+            "errors_by_code": by_code,
+            "capture_start": totals["capture_start"],
+            "capture_end": totals["capture_end"],
+        }
 
     def successful_original_urls(self, collection_id: int) -> set[str]:
         with self._lock:
@@ -832,6 +939,11 @@ class CollectionCoordinator:
                 os.close(fd)
                 raise RuntimeError("A Collection is already running in another process") from exc
             try:
+                unfinished = self.database.unfinished_collections()
+                if unfinished:
+                    raise RuntimeError(
+                        "An unfinished Collection must be resumed or stopped before starting another"
+                    )
                 collection_id = self.database.create_collection(
                     collection_type, name, description,
                     allow_initial_f0_import=allow_initial_f0_import,
@@ -846,7 +958,7 @@ class CollectionCoordinator:
                 os.close(fd)
                 raise
 
-    def resume(self, collection_id: int) -> int:
+    def resume(self, collection_id: int, *, require_unfinished: bool = False) -> int:
         """Reopen an interrupted offline import Collection under the process lock."""
         with self._mutex:
             if self.active_collection_id is not None:
@@ -869,6 +981,8 @@ class CollectionCoordinator:
                     if row["collection_type"] == "F0":
                         raise ValueError("The fixed F0 Collection cannot be resumed")
                     if row["finished_at"] is not None:
+                        if require_unfinished:
+                            raise ValueError("A terminal Collection cannot be resumed")
                         connection.execute(
                             "UPDATE collections SET finished_at=NULL WHERE id=?", (collection_id,)
                         )
@@ -882,13 +996,15 @@ class CollectionCoordinator:
                 os.close(fd)
                 raise
 
-    def reserve_original_url(self, collection_id: int, original_url: str) -> bool:
+    def reserve_original_url(self, collection_id: int, original_url: str, *,
+                             stored_original_url: str | None = None) -> bool:
         if not original_url:
             raise ValueError("Original URL is required")
         with self._mutex:
             if collection_id != self.active_collection_id:
                 raise RuntimeError("Collection is not the active Run")
-            if original_url in self.successful_urls or original_url in self.in_progress_urls:
+            successful_identity = stored_original_url or original_url
+            if successful_identity in self.successful_urls or original_url in self.in_progress_urls:
                 return False
             self.in_progress_urls.add(original_url)
             return True
@@ -949,3 +1065,16 @@ class CollectionCoordinator:
                 if fd is not None:
                     fcntl.flock(fd, fcntl.LOCK_UN)
                     os.close(fd)
+
+    def suspend(self, collection_id: int) -> None:
+        """Release this process' runtime lock while leaving SQLite unfinished."""
+        with self._mutex:
+            if collection_id != self.active_collection_id:
+                return
+            self.active_collection_id = None
+            self.successful_urls.clear()
+            self.in_progress_urls.clear()
+            fd, self._lock_fd = self._lock_fd, None
+            if fd is not None:
+                fcntl.flock(fd, fcntl.LOCK_UN)
+                os.close(fd)
